@@ -103,6 +103,41 @@ public class NewChatController {
         return newChatService.unpinMessage(messageId, participantId);
     }
 
+    @PostMapping("/conversation/{conversationId}/block")
+    public ResponseEntity<?> blockConversation(
+            @PathVariable Long conversationId,
+            @RequestParam Long participantId) {
+        return newChatService.blockConversation(conversationId, participantId);
+    }
+
+    @PostMapping("/conversation/{conversationId}/unblock")
+    public ResponseEntity<?> unblockConversation(
+            @PathVariable Long conversationId,
+            @RequestParam Long participantId) {
+        return newChatService.unblockConversation(conversationId, participantId);
+    }
+
+    @PostMapping("/conversation/{conversationId}/mute")
+    public ResponseEntity<?> muteConversation(
+            @PathVariable Long conversationId,
+            @RequestParam Long participantId) {
+        return newChatService.muteConversation(conversationId, participantId);
+    }
+
+    @PostMapping("/conversation/{conversationId}/unmute")
+    public ResponseEntity<?> unmuteConversation(
+            @PathVariable Long conversationId,
+            @RequestParam Long participantId) {
+        return newChatService.unmuteConversation(conversationId, participantId);
+    }
+
+    @PostMapping("/conversation/{conversationId}/exit")
+    public ResponseEntity<?> exitGroup(
+            @PathVariable Long conversationId,
+            @RequestParam Long participantId) {
+        return newChatService.exitGroup(conversationId, participantId);
+    }
+
     @GetMapping("/conversation/{conversationId}/pinned")
     public ResponseEntity<?> getPinnedMessage(
             @PathVariable Long conversationId,

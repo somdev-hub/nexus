@@ -76,9 +76,31 @@ public class ChatConversationParticipant {
     @Column(name = "is_admin")
     private Boolean isAdmin; // Group admin flag
 
+    @Column(name = "is_blocked")
+    private Boolean isBlocked = false; // User has blocked this conversation
+
+    @Column(name = "is_muted")
+    private Boolean isMuted = false; // User has muted notifications for this conversation
+
     @PrePersist
     public void prePersist() {
         this.isActive = true;
+        if (this.isBlocked == null) {
+            this.isBlocked = false;
+        }
+        if (this.isMuted == null) {
+            this.isMuted = false;
+        }
+    }
+
+    @PostLoad
+    public void postLoad() {
+        if (this.isBlocked == null) {
+            this.isBlocked = false;
+        }
+        if (this.isMuted == null) {
+            this.isMuted = false;
+        }
     }
 
     @ToString.Exclude

@@ -267,4 +267,44 @@ public class NewChatController {
             @RequestParam(required = false) Long repliedToMessageId) {
         return newChatService.sendMessageWithReply(conversationId, participantId, orgId, content, repliedToMessageId);
     }
+
+    @PostMapping("/conversation/{conversationId}/block")
+    public ResponseEntity<?> blockConversation(
+            @PathVariable Long conversationId,
+            @RequestParam Long participantId,
+            @RequestParam Long orgId) {
+        return newChatService.blockConversation(conversationId, participantId, orgId);
+    }
+
+    @PostMapping("/conversation/{conversationId}/unblock")
+    public ResponseEntity<?> unblockConversation(
+            @PathVariable Long conversationId,
+            @RequestParam Long participantId,
+            @RequestParam Long orgId) {
+        return newChatService.unblockConversation(conversationId, participantId, orgId);
+    }
+
+    @PostMapping("/conversation/{conversationId}/mute")
+    public ResponseEntity<?> muteConversation(
+            @PathVariable Long conversationId,
+            @RequestParam Long participantId,
+            @RequestParam Long orgId) {
+        return newChatService.muteConversation(conversationId, participantId, orgId);
+    }
+
+    @PostMapping("/conversation/{conversationId}/unmute")
+    public ResponseEntity<?> unmuteConversation(
+            @PathVariable Long conversationId,
+            @RequestParam Long participantId,
+            @RequestParam Long orgId) {
+        return newChatService.unmuteConversation(conversationId, participantId, orgId);
+    }
+
+    @PostMapping("/conversation/{conversationId}/exit")
+    public ResponseEntity<?> exitGroup(
+            @PathVariable Long conversationId,
+            @RequestParam Long participantId,
+            @RequestParam Long orgId) {
+        return newChatService.exitGroup(conversationId, participantId, orgId);
+    }
 }

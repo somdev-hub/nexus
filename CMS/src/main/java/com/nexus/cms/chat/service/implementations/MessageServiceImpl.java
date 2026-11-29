@@ -188,6 +188,10 @@ public class MessageServiceImpl implements MessageService {
                     if (participant.getParticipantId().equals(participantId)) {
                         continue;
                     }
+                    // Skip muted/blocked participants - no notification should be sent
+                    if (Boolean.TRUE.equals(participant.getIsMuted()) || Boolean.TRUE.equals(participant.getIsBlocked())) {
+                        continue;
+                    }
                     Long participantOrgId = participant.getOrgId() != null ? participant.getOrgId() : chatConversation.getOrgId();
                     String principalName = StompPrincipalNames.of(participant.getParticipantId(), participantOrgId);
                     Map<String, Object> notification = new HashMap<>();

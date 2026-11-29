@@ -502,4 +502,80 @@ public class NewChatServiceImpl implements NewChatService {
                     adminId);
                         return response;
     }
+
+    @Override
+    public ResponseEntity<?> blockConversation(Long conversationId, Long participantId, Long orgId) {
+        if (ObjectUtils.isEmpty(conversationId) || ObjectUtils.isEmpty(participantId) || ObjectUtils.isEmpty(orgId)) {
+            return ResponseEntity.badRequest().body("Conversation ID, Participant ID, and Organization ID are required");
+        }
+        String url = webConstants.getCmsNewChatConversationUrl() + "/" + conversationId + "/block?participantId=" + participantId + "&orgId=" + orgId;
+        ResponseEntity<?> response = restService.iamRestCall(
+                url,
+                null,
+                Map.of(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE),
+                HttpMethod.POST,
+                participantId);
+        return response;
+    }
+
+    @Override
+    public ResponseEntity<?> unblockConversation(Long conversationId, Long participantId, Long orgId) {
+        if (ObjectUtils.isEmpty(conversationId) || ObjectUtils.isEmpty(participantId) || ObjectUtils.isEmpty(orgId)) {
+            return ResponseEntity.badRequest().body("Conversation ID, Participant ID, and Organization ID are required");
+        }
+        String url = webConstants.getCmsNewChatConversationUrl() + "/" + conversationId + "/unblock?participantId=" + participantId + "&orgId=" + orgId;
+        ResponseEntity<?> response = restService.iamRestCall(
+                url,
+                null,
+                Map.of(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE),
+                HttpMethod.POST,
+                participantId);
+        return response;
+    }
+
+    @Override
+    public ResponseEntity<?> muteConversation(Long conversationId, Long participantId, Long orgId) {
+        if (ObjectUtils.isEmpty(conversationId) || ObjectUtils.isEmpty(participantId) || ObjectUtils.isEmpty(orgId)) {
+            return ResponseEntity.badRequest().body("Conversation ID, Participant ID, and Organization ID are required");
+        }
+        String url = webConstants.getCmsNewChatConversationUrl() + "/" + conversationId + "/mute?participantId=" + participantId + "&orgId=" + orgId;
+        ResponseEntity<?> response = restService.iamRestCall(
+                url,
+                null,
+                Map.of(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE),
+                HttpMethod.POST,
+                participantId);
+        return response;
+    }
+
+    @Override
+    public ResponseEntity<?> unmuteConversation(Long conversationId, Long participantId, Long orgId) {
+        if (ObjectUtils.isEmpty(conversationId) || ObjectUtils.isEmpty(participantId) || ObjectUtils.isEmpty(orgId)) {
+            return ResponseEntity.badRequest().body("Conversation ID, Participant ID, and Organization ID are required");
+        }
+        String url = webConstants.getCmsNewChatConversationUrl() + "/" + conversationId + "/unmute?participantId=" + participantId + "&orgId=" + orgId;
+        ResponseEntity<?> response = restService.iamRestCall(
+                url,
+                null,
+                Map.of(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE),
+                HttpMethod.POST,
+                participantId);
+        return response;
+    }
+
+    @Override
+    public ResponseEntity<?> exitGroup(Long conversationId, Long participantId, Long orgId) {
+        if (ObjectUtils.isEmpty(conversationId) || ObjectUtils.isEmpty(participantId) || ObjectUtils.isEmpty(orgId)) {
+            return ResponseEntity.badRequest().body("Conversation ID, Participant ID, and Organization ID are required");
+        }
+        String url = webConstants.getCmsNewChatConversationUrl() + "/" + conversationId + "/exit?participantId=" + participantId + "&orgId=" + orgId;
+        ResponseEntity<?> response = restService.iamRestCall(
+                url,
+                null,
+                Map.of(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE),
+                HttpMethod.POST,
+                participantId);
+        return response;
+    }
+
 }

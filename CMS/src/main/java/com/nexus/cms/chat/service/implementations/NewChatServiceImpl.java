@@ -1054,8 +1054,16 @@ public class NewChatServiceImpl implements NewChatService {
                         if (!Boolean.TRUE.equals(participant.getIsChatCreator())) {
                                 return ResponseEntity.status(403).body("Only the conversation creator can delete the conversation");
                         }
+                        // Mark all participants as exited (including creator)
+                        for (ChatConversationParticipant p : chatConversation.getChatConversationParticipants()) {
+                                p.setChatParticipantStatus(ChatParticipantStatus.LEFT);
+                                p.setIsActive(false);
+                        }
+                        chatConversation.getChatConversationParticipants().clear();
+                        chatConversation.setTotalParticipants(0L);
                         chatConversation.setIsActive(false);
                         chatConversationRepo.save(chatConversation);
+                        publishSystemMessage(chatConversation, "This group was deleted by " + participant.getParticipantName());
                         return ResponseEntity.ok().build();
                 } catch (Exception e) {
                         throw new ServiceLevelException("NewChatServiceImpl", "Failed to delete conversation", "deleteConversation",
@@ -1567,4 +1575,123 @@ public class NewChatServiceImpl implements NewChatService {
                 log.error("Error broadcasting message deletion event", e);
             }
         }
+
+    @Override
+    @Transactional
+    public ResponseEntity<?> blockConversation(Long conversationId, Long participantId) {
+        try {
+            ChatConversation chatConversation = chatConversationRepo.findByIdWithParticipants(conversationId)
+                    .orElseThrow(() -> new ResourceNotFoundException("ChatConversation", "conversationId", conversationId));
+            ChatConversationParticipant participant = chatConversation.getChatConversationParticipants().stream()
+                    .filter(p -> participantId.equals(p.getParticipantId())).findFirst().orElse(null);
+            if (participant == null) {
+                return ResponseEntity.status(403).build();
+            }
+            participant.setIsBlocked(true);
+            chatConversationParticipantRepo.save(participant);
+            log.info("Conversation {} blocked by participant {}", conversationId, participantId);
+            return ResponseEntity.ok().build();
+        } catch (Exception e) {
+            throw new ServiceLevelException("NewChatServiceImpl", "Failed to block conversation", "blockConversation",
+                    e.getClass().getSimpleName(), e.getMessage());
+        }
+    }
+
+    @Override
+    @Transactional
+    public ResponseEntity<?> unblockConversation(Long conversationId, Long participantId) {
+        try {
+            ChatConversation chatConversation = chatConversationRepo.findByIdWithParticipants(conversationId)
+                    .orElseThrow(() -> new ResourceNotFoundException("ChatConversation", "conversationId", conversationId));
+            ChatConversationParticipant participant = chatConversation.getChatConversationParticipants().stream()
+                    .filter(p -> participantId.equals(p.getParticipantId())).findFirst().orElse(null);
+            if (participant == null) {
+                return ResponseEntity.status(403).build();
+            }
+            participant.setIsBlocked(false);
+            chatConversationParticipantRepo.save(participant);
+            log.info("Conversation {} unblocked by participant {}", conversationId, participantId);
+            return ResponseEntity.ok().build();
+        } catch (Exception e) {
+            throw new ServiceLevelException("NewChatServiceImpl", "Failed to unblock conversation", "unblockConversation",
+                    e.getClass().getSimpleName(), e.getMessage());
+        }
+    }
+
+    @Override
+    @Transactional
+    public ResponseEntity<?> muteConversation(Long conversationId, Long participantId) {
+        try {
+            ChatConversation chatConversation = chatConversationRepo.findByIdWithParticipants(conversationId)
+                    .orElseThrow(() -> new ResourceNotFoundException("ChatConversation", "conversationId", conversationId));
+            ChatConversationParticipant participant = chatConversation.getChatConversationParticipants().stream()
+                    .filter(p -> participantId.equals(p.getParticipantId())).findFirst().orElse(null);
+            if (participant == null) {
+                return ResponseEntity.status(403).build();
+            }
+            participant.setIsMuted(true);
+            chatConversationParticipantRepo.save(participant);
+            log.info("Conversation {} muted by participant {}", conversationId, participantId);
+            return ResponseEntity.ok().build();
+        } catch (Exception e) {
+            throw new ServiceLevelException("NewChatServiceImpl", "Failed to mute conversation", "muteConversation",
+                    e.getClass().getSimpleName(), e.getMessage());
+        }
+    }
+
+    @Override
+    @Transactional
+    public ResponseEntity<?> unmuteConversation(Long conversationId, Long participantId) {
+        try {
+            ChatConversation chatConversation = chatConversationRepo.findByIdWithParticipants(conversationId)
+                    .orElseThrow(() -> new ResourceNotFoundException("ChatConversation", "conversationId", conversationId));
+            ChatConversationParticipant participant = chatConversation.getChatConversationParticipants().stream()
+                    .filter(p -> participantId.equals(p.getParticipantId())).findFirst().orElse(null);
+            if (participant == null) {
+                return ResponseEntity.status(403).build();
+            }
+            participant.setIsMuted(false);
+            chatConversationParticipantRepo.save(participant);
+            log.info("Conversation {} unmuted by participant {}", conversationId, participantId);
+            return ResponseEntity.ok().build();
+        } catch (Exception e) {
+            throw new ServiceLevelException("NewChatServiceImpl", "Failed to unmute conversation", "unmuteConversation",
+                    e.getClass().getSimpleName(), e.getMessage());
+        }
+    }
+
+    @Override
+    @Transactional
+    public ResponseEntity<?> exitGroup(Long conversationId, Long participantId) {
+        try {
+            ChatConversation chatConversation = chatConversationRepo.findByIdWithParticipants(conversationId)
+                    .orElseThrow(() -> new ResourceNotFoundException("ChatConversation", "conversationId", conversationId));
+            ChatConversationParticipant participant = chatConversation.getChatConversationParticipants().stream()
+                    .filter(p -> participantId.equals(p.getParticipantId())).findFirst().orElse(null);
+            if (participant == null) {
+                return ResponseEntity.status(403).build();
+            }
+            // Only allow exit from group conversations
+            if (chatConversation.getChatConversationType() != ChatConversationType.GROUP) {
+                return ResponseEntity.badRequest().body("Cannot exit from a direct conversation");
+            }
+            // Prevent group creator from exiting
+            if (Boolean.TRUE.equals(participant.getIsChatCreator())) {
+                return ResponseEntity.badRequest().body("Group creator cannot exit the group. Transfer ownership first.");
+            }
+            // Mark participant as left
+            participant.setChatParticipantStatus(ChatParticipantStatus.LEFT);
+            participant.setIsActive(false);
+            chatConversation.getChatConversationParticipants().remove(participant);
+            chatConversation.setTotalParticipants((long) chatConversation.getChatConversationParticipants().size());
+            chatConversationRepo.save(chatConversation);
+            publishSystemMessage(chatConversation, participant.getParticipantName() + " left the group");
+            log.info("Participant {} exited group {}", participantId, conversationId);
+            return ResponseEntity.ok().build();
+        } catch (Exception e) {
+            throw new ServiceLevelException("NewChatServiceImpl", "Failed to exit group", "exitGroup",
+                    e.getClass().getSimpleName(), e.getMessage());
+        }
+    }
+
 }

@@ -63,4 +63,29 @@ public interface NewChatService {
      * Send a message with optional reply reference
      */
     ResponseEntity<?> sendMessageWithReply(Long conversationId, Long participantId, String content, Long repliedToMessageId);
+
+    /**
+     * Block a conversation (hide from user's chat list)
+     */
+    ResponseEntity<?> blockConversation(Long conversationId, Long participantId);
+
+    /**
+     * Unblock a conversation
+     */
+    ResponseEntity<?> unblockConversation(Long conversationId, Long participantId);
+
+    /**
+     * Mute a conversation (disable notifications)
+     */
+    ResponseEntity<?> muteConversation(Long conversationId, Long participantId);
+
+    /**
+     * Unmute a conversation (enable notifications)
+     */
+    ResponseEntity<?> unmuteConversation(Long conversationId, Long participantId);
+
+    /**
+     * Exit from a group conversation
+     */
+    ResponseEntity<?> exitGroup(Long conversationId, Long participantId);
 }
