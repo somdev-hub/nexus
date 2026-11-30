@@ -72,6 +72,11 @@ public class MessageServiceImpl implements MessageService {
                             "userId",
                             message.getParticipantId()));
 
+            // Cannot send messages in a blocked conversation
+            if (Boolean.TRUE.equals(chatConversationParticipant.getIsBlocked())) {
+                return ResponseEntity.badRequest().build();
+            }
+
             // Idempotency: if a message with the same clientMessageId already exists, return it
             if (message.getClientMessageId() != null && !message.getClientMessageId().isBlank()) {
                 java.util.Optional<ChatMessage> existing = chatMessageRepo

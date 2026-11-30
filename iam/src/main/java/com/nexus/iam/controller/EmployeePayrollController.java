@@ -26,4 +26,10 @@ public class EmployeePayrollController {
         }
         return employeePayrollService.initiatePayroll(initiateEmployeePayrollDto, auth);
     }
+
+    @GetMapping("/payouts")
+    public ResponseEntity<?> getEmployeePayouts(@RequestParam Long employeeId,
+                                                @RequestHeader("Authorization") String auth) {
+        return employeePayrollService.getEmployeePayouts(employeeId, auth);
+    }
 }

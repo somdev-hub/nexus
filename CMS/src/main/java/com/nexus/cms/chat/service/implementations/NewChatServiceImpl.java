@@ -278,6 +278,10 @@ public class NewChatServiceImpl implements NewChatService {
                                 .orElseThrow(() -> new ResourceNotFoundException(
                                                 "Participant", "participantId",
                                                 participantId));
+                // Set muted/blocked status for the current participant
+                chatConversationQuickResponseDto.setIsMuted(Boolean.TRUE.equals(chatConversationParticipant.getIsMuted()));
+                chatConversationQuickResponseDto.setIsBlocked(Boolean.TRUE.equals(chatConversationParticipant.getIsBlocked()));
+
                 // Fix N+1: Use direct database query instead of loading all messages
                 Long lastReadMessageId = chatConversationParticipant.getLastMessageId();
                 long count = chatMessageRepo.countUnreadMessagesByCursor(
@@ -376,6 +380,11 @@ public class NewChatServiceImpl implements NewChatService {
                                         .findFirst()
                                         .orElseThrow(() -> new ResourceNotFoundException("Participant", "participantId",
                                                         participantId));
+
+                        // Cannot receive messages from a blocked conversation
+                        if (Boolean.TRUE.equals(chatConversationParticipant.getIsBlocked())) {
+                                return ResponseEntity.status(403).body("Cannot receive messages from a blocked conversation");
+                        }
 
                         Pageable pageable = PageRequest.of(0, limit.intValue());
                         List<ChatMessage> chatMessages = (beforeId == null)
@@ -505,6 +514,16 @@ public class NewChatServiceImpl implements NewChatService {
                                         chatConversation,
                                         ChatConversationDetailedSummary.class);
                         chatConversationDetailedSummary.setIsInterOrg(chatConversation.getIsInterOrg());
+                        // Set muted/blocked status for the requesting participant
+                        if (chatConversation.getChatConversationParticipants() != null) {
+                                chatConversation.getChatConversationParticipants().stream()
+                                        .filter(p -> participantId.equals(p.getParticipantId()))
+                                        .findFirst()
+                                        .ifPresent(p -> {
+                                                chatConversationDetailedSummary.setIsMuted(Boolean.TRUE.equals(p.getIsMuted()));
+                                                chatConversationDetailedSummary.setIsBlocked(Boolean.TRUE.equals(p.getIsBlocked()));
+                                        });
+                        }
                         // Ensure isAdmin is mapped for each participant
                         if (chatConversationDetailedSummary.getChatConversationParticipants() != null) {
                                 for (int i = 0; i < chatConversationDetailedSummary.getChatConversationParticipants().size() && i < chatConversation.getChatConversationParticipants().size(); i++) {
