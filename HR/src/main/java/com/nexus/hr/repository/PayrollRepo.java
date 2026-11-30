@@ -20,6 +20,13 @@ public interface PayrollRepo extends JpaRepository<Payroll, Long> {
             @Param("year") Integer year
     );
 
+    /**
+     * All payroll (payout) records for a given employee across all months/years.
+     * Sorting is applied in the service layer (month names are strings).
+     */
+    @Query("SELECT p FROM Payroll p WHERE p.compensation.hrEntity.employeeId = :employeeId")
+    List<Payroll> findByCompensationHrEntityEmployeeId(@Param("employeeId") Long employeeId);
+
     @Query("SELECT p FROM Payroll p " +
             "WHERE p.compensation.hrEntity.org = :orgId " +
             "AND p.month = :month " +

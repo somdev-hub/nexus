@@ -29,6 +29,7 @@ public class EmployeePayrollServiceImpl implements EmployeePayrollService {
     private final RestService restService;
     private final OrganizationService organizationService;
     private final UserService userService;
+    private final com.nexus.iam.utils.CommonUtils commonUtils;
 
     @Override
     public ResponseEntity<?> initiatePayroll(InitiateEmployeePayrollDto initiateEmployeePayrollDto, String auth) {
@@ -80,5 +81,16 @@ public class EmployeePayrollServiceImpl implements EmployeePayrollService {
             );
         }
         return response;
+    }
+
+    @Override
+    public ResponseEntity<?> getEmployeePayouts(Long employeeId, String auth) {
+        return restService.iamRestCall(
+                webConstants.getEmployeePayoutsUrl() + "?employeeId=" + employeeId,
+                null,
+                commonUtils.buildJsonHeaders(auth),
+                HttpMethod.GET,
+                null
+        );
     }
 }

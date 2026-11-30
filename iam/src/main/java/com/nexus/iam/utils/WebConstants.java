@@ -95,6 +95,9 @@ public class WebConstants {
 
 	@Value("${hr.initiate.payroll.url}")
 	private String initiatePayrollUrl;
+
+	@Value("${payroll.employee.payouts.url}")
+	private String employeePayoutsUrl;
 	@Value("${payroll.employees.url}")
 	private String payrollEmployeesUrl;
 
