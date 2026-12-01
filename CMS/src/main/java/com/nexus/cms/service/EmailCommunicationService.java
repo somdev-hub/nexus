@@ -109,7 +109,13 @@ public class EmailCommunicationService {
                         templateHtml = NexusEncryption.decrypt(templateHtmlEncrypted);
                     }
                 } catch (Exception e) {
-                    throw new ServiceLevelException("EventOnboardingService", "Failed to decrypt template HTML content from URL: " + templateHtmlUrl, "triggerMail", "TemplateDecryptionException", e.getMessage());
+                    throw new ServiceLevelException("EmailCommunicationService",
+                            "Failed to decrypt template HTML content from URL: " + templateHtmlUrl
+                                    + ". Reason: " + e.getMessage(), "handleEmailCommunication",
+                            "TemplateDecryptionException",
+                            "Decryption failed. The template content is not valid encrypted data or the encryption key is incorrect. "
+                                    + "Please ensure the template stored in DMS is encrypted with NexusEncryption.encrypt(), "
+                                    + "or upload it as plain HTML starting with <!DOCTYPE html>.");
                 }
                 String subject = eventTemplate.getEventSubject();
                 // placeholders are present in this fashion: ${key}

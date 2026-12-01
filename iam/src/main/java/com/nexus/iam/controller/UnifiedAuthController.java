@@ -19,12 +19,15 @@ import com.nexus.iam.annotation.LogActivity;
 import com.nexus.iam.dto.AdminRegisterDto;
 import com.nexus.iam.dto.ApplicantRegisterDto;
 import com.nexus.iam.dto.DecryptTokenRequest;
+import com.nexus.iam.dto.ForgotPasswordRequest;
 import com.nexus.iam.dto.LoginRequest;
+import com.nexus.iam.dto.ResetPasswordRequest;
 import com.nexus.iam.dto.LoginResponse;
 import com.nexus.iam.dto.RefreshTokenRequest;
 import com.nexus.iam.dto.UserRegisterDto;
 import com.nexus.iam.service.AuthenticationService;
 import com.nexus.iam.service.KeycloakAuthenticationService;
+import com.nexus.iam.service.PasswordResetService;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -56,6 +59,7 @@ public class UnifiedAuthController {
 
     private final AuthenticationService authenticationService;
     private final KeycloakAuthenticationService keycloakAuthenticationService;
+    private final PasswordResetService passwordResetService;
 
     @Value("${keycloak.oauth2.enabled:false}")
     private boolean keycloakEnabled;
@@ -257,6 +261,34 @@ public class UnifiedAuthController {
     @PostMapping(value = "/login/admin")
     public ResponseEntity<?> loginAdmin(@RequestBody LoginRequest request) {
         return keycloakAuthenticationService.loginAdmin(request);
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<?> forgotPassword(@RequestBody ForgotPasswordRequest request) {
+        try {
+            passwordResetService.requestOtp(request.getEmail());
+            return ResponseEntity.ok(Map.of("message", "If an account exists for this email, an OTP has been sent."));
+        } catch (Exception e) {
+            log.error("Forgot password failed: {}", e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<?> resetPassword(@RequestBody ResetPasswordRequest request) {
+        try {
+            String password = request.getPassword();
+            if (password == null || password.isBlank()) {
+                password = request.getConfirmPassword();
+            }
+            passwordResetService.resetPassword(request.getEmail(), request.getOtp(), password);
+            return ResponseEntity.ok(Map.of("message", "Password has been reset successfully."));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            log.error("Reset password failed: {}", e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", "Reset password failed"));
+        }
     }
 
 }

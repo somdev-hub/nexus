@@ -989,6 +989,28 @@ public class NewChatServiceImpl implements NewChatService {
                     isInterOrg = orgIds.size() > 1;
                 }
                 request.setIsInterOrg(isInterOrg);
+
+                // HR intra-org enforcement: conversations/groups must be intra-org only
+                // All participants must belong to the same org as the conversation's orgId
+                if (request.getOrgId() != null) {
+                    java.util.Set<Long> participantOrgIds = new java.util.HashSet<>();
+                    for (var p : request.getChatConversationParticipants()) {
+                        if (p.getOrgId() != null) {
+                            participantOrgIds.add(p.getOrgId());
+                        }
+                    }
+                    // If any participant has a different orgId than the conversation orgId, reject
+                    for (Long participantOrgId : participantOrgIds) {
+                        if (!participantOrgId.equals(request.getOrgId())) {
+                            throw new ServiceLevelException(
+                                            "NewChatServiceImpl",
+                                            "Cross-org conversation creation is not allowed in HR",
+                                            "validateConversationCreationRequest",
+                                            "ValidationException",
+                                            "All participants must belong to the same organization (orgId: " + request.getOrgId() + "). Found participant with orgId: " + participantOrgId);
+                        }
+                    }
+                }
         }
 
         @Override
@@ -999,6 +1021,21 @@ public class NewChatServiceImpl implements NewChatService {
                                         () -> new ResourceNotFoundException("ChatConversation", "conversationId", conversationId));
                         if (participants == null) {
                                 return ResponseEntity.badRequest().body("Participants are required");
+                        }
+                        // HR intra-org enforcement: all new participants must belong to the same org as the conversation
+                        Long conversationOrgId = chatConversation.getOrgId();
+                        if (conversationOrgId != null) {
+                                for (ChatConversationParticipantDto dto : participants) {
+                                        if (dto.getParticipantId() == null) continue;
+                                        if (dto.getOrgId() != null && !dto.getOrgId().equals(conversationOrgId)) {
+                                                throw new ServiceLevelException(
+                                                                "NewChatServiceImpl",
+                                                                "Cross-org participant addition is not allowed in HR",
+                                                                "addParticipants",
+                                                                "ValidationException",
+                                                                "Participant orgId " + dto.getOrgId() + " does not match conversation orgId " + conversationOrgId);
+                                        }
+                                }
                         }
                         java.util.Set<Long> existingIds = chatConversation.getChatConversationParticipants().stream()
                                         .map(ChatConversationParticipant::getParticipantId).collect(java.util.stream.Collectors.toSet());
