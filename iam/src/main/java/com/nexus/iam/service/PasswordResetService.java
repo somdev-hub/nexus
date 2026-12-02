@@ -1,6 +1,9 @@
 package com.nexus.iam.service;
 
+import com.nexus.iam.dto.OtpRequestResult;
+
 public interface PasswordResetService {
-    void requestOtp(String email);
+    OtpRequestResult requestOtp(String email, Long userId);
+
     void resetPassword(String email, String otp, String newPassword);
 }

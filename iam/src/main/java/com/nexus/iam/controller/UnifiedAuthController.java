@@ -1,5 +1,6 @@
 package com.nexus.iam.controller;
 
+import java.util.HashMap;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -21,6 +22,7 @@ import com.nexus.iam.dto.ApplicantRegisterDto;
 import com.nexus.iam.dto.DecryptTokenRequest;
 import com.nexus.iam.dto.ForgotPasswordRequest;
 import com.nexus.iam.dto.LoginRequest;
+import com.nexus.iam.dto.OtpRequestResult;
 import com.nexus.iam.dto.ResetPasswordRequest;
 import com.nexus.iam.dto.LoginResponse;
 import com.nexus.iam.dto.RefreshTokenRequest;
@@ -266,11 +268,23 @@ public class UnifiedAuthController {
     @PostMapping("/forgot-password")
     public ResponseEntity<?> forgotPassword(@RequestBody ForgotPasswordRequest request) {
         try {
-            passwordResetService.requestOtp(request.getEmail());
-            return ResponseEntity.ok(Map.of("message", "If an account exists for this email, an OTP has been sent."));
+            OtpRequestResult result = passwordResetService.requestOtp(request.getEmail(), request.getUserId());
+            Map<String, Object> body = new HashMap<>();
+            if (result.isRequiresSelection()) {
+                body.put("requiresSelection", true);
+                body.put("message", "Multiple accounts use this email. Please choose the account to reset.");
+                body.put("candidates", result.getCandidates());
+            } else {
+                body.put("message", "An OTP has been sent to the email address on file.");
+            }
+            return ResponseEntity.ok(body);
+        } catch (IllegalArgumentException e) {
+            String message = e.getMessage() != null ? e.getMessage() : "Unable to process this request.";
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", message));
         } catch (Exception e) {
             log.error("Forgot password failed: {}", e.getMessage());
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", "Unable to process password reset. Please try again."));
         }
     }
 

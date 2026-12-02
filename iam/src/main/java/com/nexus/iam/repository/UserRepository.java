@@ -27,6 +27,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByEmail(String email);
 
+    Optional<User> findByEmailIgnoreCase(String email);
+
     Optional<User> findByKeycloakId(String keycloakId);
 
     Boolean existsByName(String name);
@@ -115,4 +117,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByPersonalEmail(String personalEmail);
 
     Optional<User> findByPersonalEmail(String email);
+
+    java.util.List<User> findAllByPersonalEmailIgnoreCaseOrderByIdAsc(String email);
 }
