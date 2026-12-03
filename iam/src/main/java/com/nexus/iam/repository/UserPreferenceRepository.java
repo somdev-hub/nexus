@@ -11,12 +11,14 @@ import com.nexus.iam.entities.UserPreference;
 @Repository
 public interface UserPreferenceRepository extends JpaRepository<UserPreference, Long> {
 
-    /** All active preferences for a user within a setting group. */
-    List<UserPreference> findByUserIdAndSettingNameAndIsActiveTrue(Long userId, String settingName);
+  /** All active preferences for a user within a setting group. */
+  List<UserPreference> findByUserIdAndSettingNameAndIsActiveTrue(Long userId, String settingName);
 
-    /** A single preference row (active or not) for upsert lookups. */
-    Optional<UserPreference> findByUserIdAndSettingNameAndKey(Long userId, String settingName, String key);
+  /** A single preference row (active or not) for upsert lookups. */
+  Optional<UserPreference> findByUserIdAndSettingNameAndKey(
+      Long userId, String settingName, String key);
 
-    /** Batch lookup used to upsert several keys without N+1 queries. */
-    List<UserPreference> findByUserIdAndSettingNameAndKeyIn(Long userId, String settingName, List<String> keys);
+  /** Batch lookup used to upsert several keys without N+1 queries. */
+  List<UserPreference> findByUserIdAndSettingNameAndKeyIn(
+      Long userId, String settingName, List<String> keys);
 }

@@ -12,20 +12,20 @@ import lombok.AllArgsConstructor;
 @AllArgsConstructor
 public class Resource {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long resourceId;
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long resourceId;
 
-    @Column(unique = true, nullable = false)
-    private String resourceName;
+  @Column(unique = true, nullable = false)
+  private String resourceName;
 
-    private String description;
+  private String description;
 
-    private String resourceUrl;
+  private String resourceUrl;
 
-    private String featureId;
+  private String featureId;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private ResourceType resourceType; // e.g., "DOCUMENT", "REPORT", "MODULE", "API_ENDPOINT"
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false)
+  private ResourceType resourceType; // e.g., "DOCUMENT", "REPORT", "MODULE", "API_ENDPOINT"
 }

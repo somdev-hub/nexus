@@ -1,10 +1,10 @@
 package com.nexus.iam.controller;
 
+import com.nexus.iam.annotation.LogActivity;
 import com.nexus.iam.dto.OrganizationFetchDto;
-import com.nexus.iam.service.OrganizationService;
+import com.nexus.iam.service.interfaces.OrganizationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -12,11 +12,15 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
+
+import com.nexus.iam.utils.WebConstants;
 
 import java.net.ConnectException;
 import java.net.SocketTimeoutException;
 import java.util.List;
-import java.util.Map;
+import java.util.Map;import com.nexus.iam.properties.CmsWebConstants;
+
 import java.util.stream.Collectors;
 
 /**
@@ -38,26 +42,29 @@ public class NotificationAnalyticsProxyController {
 
     private final RestTemplate restTemplate;
     private final OrganizationService organizationService;
-
-    @Value("${cms.service.url}")
-    private String cmsServiceUrl;
-
+    private final WebConstants webConstants;
+    private final CmsWebConstants cms;
+@LogActivity("Overview")
     @GetMapping("/overview")
     public ResponseEntity<Object> overview() {
         return proxy("/api/notifications/analytics/overview");
     }
 
+    @LogActivity("Trends")
     @GetMapping("/trends")
     public ResponseEntity<Object> trends(@RequestParam(defaultValue = "30") int days) {
         return proxy("/api/notifications/analytics/trends?days=" + days);
     }
 
+    @LogActivity("By Org")
     @GetMapping("/by-org")
     public ResponseEntity<Object> byOrg(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         try {
-            String url = cmsServiceUrl + "/api/notifications/analytics/by-org?page=" + page + "&size=" + size;
+            String url = UriComponentsBuilder.fromUriString(cms.getCmsApiNotificationsAnalyticsByOrg())
+                    .queryParam("page", page).queryParam("size", size)
+                    .toUriString();
             Object body = restTemplate.getForObject(url, Object.class);
             if (body instanceof Map<?, ?> map) {
                 // Enrich org names in the paginated content
@@ -96,41 +103,49 @@ public class NotificationAnalyticsProxyController {
         }
     }
 
+    @LogActivity("By Event Type")
     @GetMapping("/by-event-type")
     public ResponseEntity<Object> byEventType() {
         return proxy("/api/notifications/analytics/by-event-type");
     }
 
+    @LogActivity("By Severity")
     @GetMapping("/by-severity")
     public ResponseEntity<Object> bySeverity() {
         return proxy("/api/notifications/analytics/by-severity");
     }
 
+    @LogActivity("By Addressing")
     @GetMapping("/by-addressing")
     public ResponseEntity<Object> byAddressing() {
         return proxy("/api/notifications/analytics/by-addressing");
     }
 
+    @LogActivity("Delivery")
     @GetMapping("/delivery")
     public ResponseEntity<Object> delivery() {
         return proxy("/api/notifications/analytics/delivery");
     }
 
+    @LogActivity("Outbox Summary")
     @GetMapping("/outbox/summary")
     public ResponseEntity<Object> outboxSummary() {
         return proxy("/api/notifications/analytics/outbox/summary");
     }
 
+    @LogActivity("Outbox by Event Type")
     @GetMapping("/outbox/by-event-type")
     public ResponseEntity<Object> outboxByEventType() {
         return proxy("/api/notifications/analytics/outbox/by-event-type");
     }
 
+    @LogActivity("Outbox Trend")
     @GetMapping("/outbox/trend")
     public ResponseEntity<Object> outboxTrend(@RequestParam(defaultValue = "30") int days) {
         return proxy("/api/notifications/analytics/outbox/trend?days=" + days);
     }
 
+    @LogActivity("Outbox Retried")
     @GetMapping("/outbox/retried")
     public ResponseEntity<Object> outboxRetried(
             @RequestParam(defaultValue = "0") int page,
@@ -138,6 +153,7 @@ public class NotificationAnalyticsProxyController {
         return proxy("/api/notifications/analytics/outbox/retried?page=" + page + "&size=" + size);
     }
 
+    @LogActivity("Outbox Failed")
     @GetMapping("/outbox/failed")
     public ResponseEntity<Object> outboxFailed(
             @RequestParam(defaultValue = "0") int page,
@@ -145,12 +161,15 @@ public class NotificationAnalyticsProxyController {
         return proxy("/api/notifications/analytics/outbox/failed?page=" + page + "&size=" + size);
     }
 
+    @LogActivity("Timeline")
     @GetMapping("/timeline")
     public ResponseEntity<Object> timeline(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         try {
-            String url = cmsServiceUrl + "/api/notifications/analytics/timeline?page=" + page + "&size=" + size;
+            String url = UriComponentsBuilder.fromUriString(cms.getCmsApiNotificationsAnalyticsTimeline())
+                    .queryParam("page", page).queryParam("size", size)
+                    .toUriString();
             Object body = restTemplate.getForObject(url, Object.class);
             if (body instanceof Map<?, ?> map) {
                 Object contentObj = map.get("content");
@@ -188,10 +207,13 @@ public class NotificationAnalyticsProxyController {
         }
     }
 
+    @LogActivity("Timeline Legacy")
     @GetMapping("/timeline-legacy")
     public ResponseEntity<Object> timelineLegacy(@RequestParam(defaultValue = "50") int limit) {
         try {
-            String url = cmsServiceUrl + "/api/notifications/analytics/timeline?limit=" + limit;
+            String url = UriComponentsBuilder.fromUriString(cms.getCmsApiNotificationsAnalyticsTimeline())
+                    .queryParam("limit", limit)
+                    .toUriString();
             Object body = restTemplate.getForObject(url, Object.class);
             if (body instanceof List<?> list) {
                 List<Map<String, Object>> enriched = (List<Map<String, Object>>) (List<?>) list.stream().map(item -> {
@@ -225,7 +247,9 @@ public class NotificationAnalyticsProxyController {
     }
 
     private ResponseEntity<Object> proxy(String path) {
-        String url = cmsServiceUrl + path;
+        String url = UriComponentsBuilder.fromUriString(webConstants.getCmsService())
+                .path(path)
+                .toUriString();
         try {
             Object body = restTemplate.getForObject(url, Object.class);
             if (body == null) {
@@ -241,7 +265,7 @@ public class NotificationAnalyticsProxyController {
             Throwable cause = e.getCause();
             String detail;
             if (cause instanceof ConnectException) {
-                detail = "CMS backend is not running or not reachable at " + cmsServiceUrl;
+                detail = "CMS backend is not running or not reachable at " + webConstants.getCmsService();
             } else if (cause instanceof SocketTimeoutException) {
                 detail = "CMS backend timed out responding to " + path;
             } else {

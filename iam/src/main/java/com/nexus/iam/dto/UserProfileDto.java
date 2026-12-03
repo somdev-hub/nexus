@@ -8,41 +8,41 @@ import lombok.Data;
 
 @Data
 public class UserProfileDto {
-    private String name;
+  private String name;
 
-    private String email;
+  private String email;
 
-    private String phone;
+  private String phone;
 
-    private String address;
+  private String address;
 
-    private String notes;
+  private String notes;
 
-    private String profilePhoto;
+  private String profilePhoto;
 
-    private Long orgId;
+  private Long orgId;
 
-    private String role;
+  private String role;
 
-    private Timestamp effectiveFrom;
+  private Timestamp effectiveFrom;
 
-    private CompensationDto compensation;
+  private CompensationDto compensation;
 
-    private String personalEmail;
+  private String personalEmail;
 
-    private String department;
+  private String department;
 
-    private Long deptId;
+  private Long deptId;
 
-    private boolean isDeptHead;
+  private boolean isDeptHead;
 
-    private String title;
+  private String title;
 
-    private String remarks;
+  private String remarks;
 
-    private Gender gender;
+  private Gender gender;
 
-    private Integer age;
+  private Integer age;
 
-    private Date dateOfBirth;
+  private Date dateOfBirth;
 }

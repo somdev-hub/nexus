@@ -1,7 +1,7 @@
 package com.nexus.iam.security;
 
+import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
@@ -9,11 +9,12 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Lightweight UserDetails implementation to prevent circular reference issues
- * in authentication tokens. Only contains essential authentication data.
+ * Lightweight UserDetails implementation to prevent circular reference issues in authentication
+ * tokens. Only contains essential authentication data.
  */
 public class CustomUserPrincipal implements UserDetails {
 
+    @Getter
     private final Long id;
     private final String email;
     private final String password;
@@ -23,10 +24,15 @@ public class CustomUserPrincipal implements UserDetails {
     private final Boolean accountNonLocked;
     private final Boolean credentialsNonExpired;
 
-    public CustomUserPrincipal(Long id, String email, String password,
-                              Set<GrantedAuthority> authorities,
-                              Boolean enabled, Boolean accountNonExpired,
-                              Boolean accountNonLocked, Boolean credentialsNonExpired) {
+    public CustomUserPrincipal(
+            Long id,
+            String email,
+            String password,
+            Set<GrantedAuthority> authorities,
+            Boolean enabled,
+            Boolean accountNonExpired,
+            Boolean accountNonLocked,
+            Boolean credentialsNonExpired) {
         this.id = id;
         this.email = email;
         this.password = password;
@@ -35,10 +41,6 @@ public class CustomUserPrincipal implements UserDetails {
         this.accountNonExpired = accountNonExpired != null ? accountNonExpired : true;
         this.accountNonLocked = accountNonLocked != null ? accountNonLocked : true;
         this.credentialsNonExpired = credentialsNonExpired != null ? credentialsNonExpired : true;
-    }
-
-    public Long getId() {
-        return id;
     }
 
     @Override

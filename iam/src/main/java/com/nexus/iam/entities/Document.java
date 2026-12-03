@@ -15,20 +15,20 @@ import lombok.Data;
 @Table(name = "t_documents", schema = "iam")
 public class Document {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long id;
 
-    private String documentName;
+  private String documentName;
 
-    private String documentType;
+  private String documentType;
 
-    private String documentUrl;
+  private String documentUrl;
 
-    private String documentExtension;
+  private String documentExtension;
 
-    @ManyToOne
-    @JoinColumn(name = "organization_id")
-    @JsonBackReference(value = "organization-documents")
-    private Organization organization;
+  @ManyToOne
+  @JoinColumn(name = "organization_id")
+  @JsonBackReference(value = "organization-documents")
+  private Organization organization;
 }

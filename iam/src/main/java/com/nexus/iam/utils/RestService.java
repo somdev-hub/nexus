@@ -21,7 +21,10 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.nexus.iam.entities.Logs;
 import com.nexus.iam.repository.LogsRepo;
 
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class RestService {
     private final LogsRepo logsRepo;
 
@@ -34,12 +37,6 @@ public class RestService {
     private final RestTemplate restTemplate;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
-
-    public RestService(LogsRepo logsRepo, CommonUtils commonUtils, RestTemplate restTemplate) {
-        this.logsRepo = logsRepo;
-        this.commonUtils = commonUtils;
-        this.restTemplate = restTemplate;
-    }
 
     /**
      * Parse JSON response body into a Map.
@@ -204,6 +201,22 @@ public class RestService {
 
     private String serializePayload(Object payload) {
         try {
+            ObjectMapper mapper = new ObjectMapper();
+            if (payload instanceof String text) {
+                // Gateway methods forward the raw request body as a String.
+                // Keep already-serialized JSON as-is so the jsonb request
+                // column holds the object shape instead of a quoted string.
+                String trimmed = text.trim();
+                if (trimmed.isEmpty()) {
+                    return null;
+                }
+                try {
+                    mapper.readTree(trimmed);
+                    return trimmed;
+                } catch (Exception notJson) {
+                    return mapper.writeValueAsString(text);
+                }
+            }
             if (payload instanceof Map) {
                 @SuppressWarnings("unchecked")
                 Map<String, Object> map = (Map<String, Object>) payload;
@@ -213,10 +226,8 @@ public class RestService {
                 for (Map.Entry<String, Object> entry : map.entrySet()) {
                     safeMap.put(entry.getKey(), sanitizeForLog(entry.getValue()));
                 }
-                ObjectMapper mapper = new ObjectMapper();
                 return mapper.writeValueAsString(safeMap);
             } else {
-                ObjectMapper mapper = new ObjectMapper();
                 return mapper.writeValueAsString(sanitizeForLog(payload));
             }
         } catch (Exception e) {

@@ -8,7 +8,7 @@ import java.util.Optional;
 
 @Repository
 public interface ResourceRepository extends JpaRepository<Resource, Long> {
-    Optional<Resource> findByResourceName(String resourceName);
+  Optional<Resource> findByResourceName(String resourceName);
 
-    boolean existsByResourceName(String resourceName);
+  boolean existsByResourceName(String resourceName);
 }

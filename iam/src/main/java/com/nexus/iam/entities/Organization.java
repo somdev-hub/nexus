@@ -16,59 +16,55 @@ import java.util.List;
 @lombok.ToString(exclude = {"users", "documents", "departments"})
 public class Organization {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long id;
 
-    private String orgName;
+  private String orgName;
 
-    @Enumerated(value = EnumType.STRING)
-    private OrgType orgType;
+  @Enumerated(value = EnumType.STRING)
+  private OrgType orgType;
 
-    private Double trustScore;
+  private Double trustScore;
 
-    private String orgEmail;
+  private String orgEmail;
 
-    private String orgPhone;
+  private String orgPhone;
 
-    private String addressLine1;
+  private String addressLine1;
 
-    private String addressLine2;
+  private String addressLine2;
 
-    private String city;
+  private String city;
 
-    private String state;
+  private String state;
 
-    private String pinCode;
+  private String pinCode;
 
-    private String country;
+  private String country;
 
-    private String defaultCurrency = "USD";
+  private String defaultCurrency = "USD";
 
-    @OneToMany(mappedBy = "organization")
-    @JsonManagedReference(value = "organization-users")
-    private List<User> users = new ArrayList<>();
+  @OneToMany(mappedBy = "organization")
+  @JsonManagedReference(value = "organization-users")
+  private List<User> users = new ArrayList<>();
 
-    @OneToMany(mappedBy = "organization")
-    @JsonManagedReference(value = "organization-documents")
-    private List<Document> documents = new ArrayList<>();
+  @OneToMany(mappedBy = "organization")
+  @JsonManagedReference(value = "organization-documents")
+  private List<Document> documents = new ArrayList<>();
 
-    @OneToMany(mappedBy = "organization")
-    @JsonManagedReference(value = "organization-departments")
-    private List<Department> departments = new ArrayList<>();
+  @OneToMany(mappedBy = "organization")
+  @JsonManagedReference(value = "organization-departments")
+  private List<Department> departments = new ArrayList<>();
 
-    @CreationTimestamp
-    private Timestamp createdAt;
+  @CreationTimestamp private Timestamp createdAt;
 
-    @UpdateTimestamp
-    private Timestamp updatedAt;
+  @UpdateTimestamp private Timestamp updatedAt;
 
-    private Boolean isActive;
+  private Boolean isActive;
 
-    @PrePersist
-    private void onCreate() {
-        isActive = true;
-    }
-
-
+  @PrePersist
+  private void onCreate() {
+    isActive = true;
+  }
 }

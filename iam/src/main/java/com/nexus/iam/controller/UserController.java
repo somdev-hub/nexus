@@ -5,9 +5,8 @@ import com.nexus.iam.dto.UserProfileDto;
 import com.nexus.iam.dto.UpdateUserProfileDto;
 import com.nexus.iam.dto.ChangePasswordDto;
 import com.nexus.iam.security.CustomUserPrincipal;
-import com.nexus.iam.service.UserService;
-import com.nexus.iam.utils.KeycloakTokenUtil;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.nexus.iam.service.interfaces.UserService;
+import com.nexus.iam.security.AuthenticationUtil;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -19,15 +18,16 @@ import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import lombok.RequiredArgsConstructor;
+
 @RestController
 @RequestMapping("/iam/users")
+@RequiredArgsConstructor
 public class UserController {
 
-	@Autowired
-	private UserService userService;
+	private final UserService userService;
 
-	@Autowired
-	private KeycloakTokenUtil keycloakTokenUtil;
+	private final AuthenticationUtil authenticationUtil;
 
 	@LogActivity("Update User Profile")
 	@PutMapping("/update")
@@ -69,6 +69,7 @@ public class UserController {
 		return userService.getAllEmployees(orgId, page, pageOffset);
 	}
 
+	@LogActivity("Get Chat Contacts")
 	@GetMapping("/chat-contacts")
 	public ResponseEntity<?> getChatContacts(@RequestParam(value = "orgId", required = true) Long orgId) {
 		if (ObjectUtils.isEmpty(orgId)) {
@@ -124,6 +125,7 @@ public class UserController {
 		return userService.deleteUser(userId);
 	}
 
+	@LogActivity("Get User by Name")
 	@GetMapping("/get-user-by-name")
 	public ResponseEntity<?> getUserByName(@RequestParam("name") String name) {
 		if (ObjectUtils.isEmpty(name)) {
@@ -136,6 +138,7 @@ public class UserController {
 	 * Search users across organizations for inter-org chat.
 	 * GET /iam/users/search-cross-org?name=...&orgType=...
 	 */
+	@LogActivity("Search Users Cross Org")
 	@GetMapping("/search-cross-org")
 	public ResponseEntity<?> searchUsersCrossOrg(
 			@RequestParam("name") String name,
@@ -171,6 +174,6 @@ public class UserController {
 
 		String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
 		return ObjectUtils.isEmpty(authorization) ? null
-				: keycloakTokenUtil.extractUserIdFromDatabase(authorization);
+				: authenticationUtil.extractUserIdFromDatabase(authorization);
 	}
 }

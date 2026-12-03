@@ -4,8 +4,8 @@ import lombok.Data;
 
 @Data
 public class ResetPasswordRequest {
-    private String email;
-    private String otp;
-    private String password;
-    private String confirmPassword;
+  private String email;
+  private String otp;
+  private String password;
+  private String confirmPassword;
 }

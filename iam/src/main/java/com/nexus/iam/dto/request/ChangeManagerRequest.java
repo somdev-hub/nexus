@@ -5,5 +5,5 @@ import lombok.Data;
 @Data
 public class ChangeManagerRequest {
 
-    private Long newManagerId;
+  private Long newManagerId;
 }

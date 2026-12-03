@@ -7,10 +7,10 @@ import lombok.Data;
 
 @Data
 public class UpdateUserProfileDto {
-    private String name;
-    private String phone;
-    private String address;
-    private String personalEmail;
-    private Gender gender;
-    private Date dateOfBirth;
+  private String name;
+  private String phone;
+  private String address;
+  private String personalEmail;
+  private Gender gender;
+  private Date dateOfBirth;
 }

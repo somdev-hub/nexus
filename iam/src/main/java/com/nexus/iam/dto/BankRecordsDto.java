@@ -4,17 +4,17 @@ import lombok.Data;
 
 @Data
 public class BankRecordsDto {
-    private String bankName;
+  private String bankName;
 
-    private String accountHolderName;
+  private String accountHolderName;
 
-    private String accountNumber;
+  private String accountNumber;
 
-    private String ifscCode;
+  private String ifscCode;
 
-    private String accountType;
+  private String accountType;
 
-    private String branchAddress;
+  private String branchAddress;
 
-    private String panNumber;
+  private String panNumber;
 }

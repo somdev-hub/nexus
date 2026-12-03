@@ -8,9 +8,9 @@ import java.lang.annotation.ElementType;
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
 public @interface RequirePermission {
-    String resource();
+  String resource();
 
-    String action();
+  String action();
 
-    boolean departmentRequired() default false;
+  boolean departmentRequired() default false;
 }

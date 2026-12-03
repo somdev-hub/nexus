@@ -8,5 +8,5 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class DecryptTokenRequest {
-    private String token;
+  private String token;
 }

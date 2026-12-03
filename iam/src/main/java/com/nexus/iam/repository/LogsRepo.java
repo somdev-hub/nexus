@@ -6,6 +6,4 @@ import org.springframework.stereotype.Repository;
 import com.nexus.iam.entities.Logs;
 
 @Repository
-public interface LogsRepo extends JpaRepository<Logs, Long> {
-
-}
+public interface LogsRepo extends JpaRepository<Logs, Long> {}

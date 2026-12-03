@@ -9,13 +9,12 @@ import java.util.Set;
 @Data
 public class GrantPermissionDto {
 
-    private String resourceName;
-    private String description;
-    private ResourceType resourceType;
-    private String role;
-    private Set<PermissionAction> actions;
-    private Long departmentId;
-    private String resourceUrl;
-    private String featureId;
-
+  private String resourceName;
+  private String description;
+  private ResourceType resourceType;
+  private String role;
+  private Set<PermissionAction> actions;
+  private Long departmentId;
+  private String resourceUrl;
+  private String featureId;
 }
