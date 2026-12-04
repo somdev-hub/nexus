@@ -1,12 +1,21 @@
 package com.nexus.core.service.implementations;
 
-import java.sql.Timestamp;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nexus.core.exception.ResourceNotFoundException;
+import com.nexus.core.exception.ValidationException;
+import com.nexus.core.model.entities.*;
+import com.nexus.core.model.enums.PartnershipInvitationStatus;
+import com.nexus.core.model.enums.PartnershipQuotationStatus;
+import com.nexus.core.model.enums.PartnershipStatus;
+import com.nexus.core.model.enums.ShipmentStatus;
+import com.nexus.core.payload.LogisticsPartnershipQuotationDto;
+import com.nexus.core.repository.*;
+import com.nexus.core.security.OrganizationContextHolder;
+import com.nexus.core.service.interfaces.AccountDirectory;
+import com.nexus.core.service.interfaces.LogisticsPartnershipQuotationService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -16,33 +25,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.nexus.core.exception.ResourceNotFoundException;
-import com.nexus.core.exception.ValidationException;
-import com.nexus.core.model.entities.Account;
-import com.nexus.core.model.entities.CapacityForecast;
-import com.nexus.core.model.entities.LogisticsPartnershipQuotation;
-import com.nexus.core.model.entities.Partnership;
-import com.nexus.core.model.entities.PartnershipInvitation;
-import com.nexus.core.model.entities.Shipment;
-import com.nexus.core.model.enums.PartnershipInvitationStatus;
-import com.nexus.core.model.enums.PartnershipQuotationStatus;
-import com.nexus.core.model.enums.PartnershipStatus;
-import com.nexus.core.model.enums.ShipmentStatus;
-import com.nexus.core.payload.LogisticsPartnershipQuotationDto;
-import com.nexus.core.repository.AccountRepository;
-import com.nexus.core.repository.CapacityForecastRepo;
-import com.nexus.core.repository.LogisticsPartnershipQuotationRepo;
-import com.nexus.core.repository.PartnershipInvitationRepo;
-import com.nexus.core.repository.PartnershipRepo;
-import com.nexus.core.repository.ShipmentRepo;
-import com.nexus.core.security.OrganizationContextHolder;
-import com.nexus.core.service.interfaces.AccountDirectory;
-import com.nexus.core.service.interfaces.LogisticsPartnershipQuotationService;
-
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -177,7 +165,7 @@ public class LogisticsPartnershipQuotationServiceImpl implements LogisticsPartne
             Object unitRaw = line.get("capacityUnit");
             if (unitRaw != null && isUnitizedUnit(unitRaw.toString())
                     && (isBlankNum(line.get("unitLength")) || isBlankNum(line.get("unitWidth"))
-                            || isBlankNum(line.get("unitHeight")))) {
+                    || isBlankNum(line.get("unitHeight")))) {
                 throw new ValidationException("Route " + from + " → " + to
                         + " uses a container/pallet unit and requires unit length, width and height");
             }

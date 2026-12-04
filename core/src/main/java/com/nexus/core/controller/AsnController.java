@@ -1,16 +1,5 @@
 package com.nexus.core.controller;
 
-import java.util.List;
-
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.web.PageableDefault;
-import org.springframework.http.ResponseEntity;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
 import com.nexus.core.annotation.LogActivity;
 import com.nexus.core.exception.ResourceNotFoundException;
 import com.nexus.core.model.entities.AdvanceShipmentNotice;
@@ -21,8 +10,17 @@ import com.nexus.core.repository.AdvanceShipmentNoticeRepo;
 import com.nexus.core.repository.PurchaseOrderRepo;
 import com.nexus.core.repository.ShipmentRepo;
 import com.nexus.core.security.OrganizationContextHolder;
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/core/asn")
@@ -33,7 +31,7 @@ public class AsnController {
     private final PurchaseOrderRepo poRepo;
     private final ShipmentRepo shipmentRepo;
 
-        @GetMapping("/all")
+    @GetMapping("/all")
     @LogActivity("Get All Visible ASNs")
     @Transactional(readOnly = true)
     public ResponseEntity<?> getAll(@PageableDefault(size = 20) Pageable pageable) {
@@ -44,7 +42,8 @@ public class AsnController {
     @GetMapping("/purchase-order/{poId}")
     @LogActivity("Get ASNs by Purchase Order")
     @Transactional(readOnly = true)
-    public ResponseEntity<?> getByPurchaseOrder(@PathVariable Long poId) {        Long orgId = OrganizationContextHolder.requireOrganizationId();
+    public ResponseEntity<?> getByPurchaseOrder(@PathVariable Long poId) {
+        Long orgId = OrganizationContextHolder.requireOrganizationId();
         PurchaseOrder po = poRepo.findById(poId)
                 .orElseThrow(() -> new ResourceNotFoundException("PurchaseOrder", "purchaseOrderId", poId));
         if (!isCounterparty(po, orgId)) {
@@ -58,7 +57,8 @@ public class AsnController {
     @GetMapping("/purchase-order-number/{poNumber}")
     @LogActivity("Get ASNs by PO Number")
     @Transactional(readOnly = true)
-    public ResponseEntity<?> getByPurchaseOrderNumber(@PathVariable String poNumber) {        Long orgId = OrganizationContextHolder.requireOrganizationId();
+    public ResponseEntity<?> getByPurchaseOrderNumber(@PathVariable String poNumber) {
+        Long orgId = OrganizationContextHolder.requireOrganizationId();
         List<PurchaseOrder> visible = poRepo.findByPoNumber(poNumber).stream()
                 .filter(po -> isCounterparty(po, orgId))
                 .toList();
@@ -164,7 +164,7 @@ public class AsnController {
                 }
                 boolean coreShipment = shipment.getPurchaseOrder() == null
                         && ("CONSIGNMENT_FILL".equals(shipment.getReferenceType())
-                                || "VMI_REPLENISHMENT".equals(shipment.getReferenceType()));
+                        || "VMI_REPLENISHMENT".equals(shipment.getReferenceType()));
                 if (coreShipment) {
                     // Core shipments are material-specific and carry their
                     // dispatched quantity directly; there is no PO to derive

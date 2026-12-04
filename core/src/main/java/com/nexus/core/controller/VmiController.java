@@ -1,16 +1,14 @@
 package com.nexus.core.controller;
 
+import com.nexus.core.annotation.LogActivity;
+import com.nexus.core.payload.VmiConfigDto;
+import com.nexus.core.service.interfaces.VmiService;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import com.nexus.core.annotation.LogActivity;
-import com.nexus.core.payload.VmiConfigDto;
-import com.nexus.core.service.interfaces.VmiService;
-
-import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/core/supplier/vmi")

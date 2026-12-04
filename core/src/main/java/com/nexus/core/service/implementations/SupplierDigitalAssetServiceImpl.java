@@ -1,16 +1,16 @@
 package com.nexus.core.service.implementations;
 
-import com.nexus.core.model.entities.SupplierCatalog;
-import com.nexus.core.model.entities.SupplierDigitalAsset;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nexus.core.exception.ResourceNotFoundException;
 import com.nexus.core.exception.ServiceLevelException;
+import com.nexus.core.model.entities.SupplierCatalog;
+import com.nexus.core.model.entities.SupplierDigitalAsset;
 import com.nexus.core.payload.SupplierDigitalAssetDto;
 import com.nexus.core.repository.SupplierCatalogRepo;
 import com.nexus.core.repository.SupplierDigitalAssetRepo;
 import com.nexus.core.security.OrganizationContextHolder;
 import com.nexus.core.service.interfaces.SupplierDigitalAssetService;
 import com.nexus.core.utils.RestService;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -69,8 +69,11 @@ public class SupplierDigitalAssetServiceImpl implements SupplierDigitalAssetServ
         Long orgId = OrganizationContextHolder.requireOrganizationId();
         SupplierDigitalAsset.AssetType at = null;
         if (assetType != null && !assetType.isBlank()) {
-            try { at = SupplierDigitalAsset.AssetType.valueOf(assetType.toUpperCase()); }
-            catch (IllegalArgumentException e) { return ResponseEntity.badRequest().body(java.util.Map.of("error", "Invalid assetType: " + assetType)); }
+            try {
+                at = SupplierDigitalAsset.AssetType.valueOf(assetType.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                return ResponseEntity.badRequest().body(java.util.Map.of("error", "Invalid assetType: " + assetType));
+            }
         }
         Page<SupplierDigitalAsset> page = assetRepo.findByOrgWithFilters(orgId, catalogId, at, pageable);
         Page<SupplierDigitalAssetDto> dtoPage = page.map(this::mapToDto);
@@ -95,7 +98,7 @@ public class SupplierDigitalAssetServiceImpl implements SupplierDigitalAssetServ
     @Override
     @Transactional
     public ResponseEntity<?> uploadAssetFile(Long id, org.springframework.web.multipart.MultipartFile file,
-            String authToken) {
+                                             String authToken) {
         Long orgId = OrganizationContextHolder.requireOrganizationId();
         SupplierDigitalAsset asset = assetRepo.findByAssetIdAndCatalogSupplierOrgAccountId(id, orgId)
                 .orElseThrow(() -> new ResourceNotFoundException("SupplierDigitalAsset", "assetId", id));

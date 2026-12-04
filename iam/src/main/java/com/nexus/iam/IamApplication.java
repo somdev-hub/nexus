@@ -9,17 +9,17 @@ import org.springframework.context.annotation.Bean;
 @SpringBootApplication
 public class IamApplication {
 
-  public static void main(String[] args) {
-    SpringApplication.run(IamApplication.class, args);
-  }
+    public static void main(String[] args) {
+        SpringApplication.run(IamApplication.class, args);
+    }
 
-  @Bean
-  ModelMapper modelMapper() {
-    return new ModelMapper();
-  }
+    @Bean
+    ModelMapper modelMapper() {
+        return new ModelMapper();
+    }
 
-  @Bean
-  ObjectMapper objectMapper() {
-    return new ObjectMapper();
-  }
+    @Bean
+    ObjectMapper objectMapper() {
+        return new ObjectMapper();
+    }
 }

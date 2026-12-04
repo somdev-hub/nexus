@@ -1,18 +1,7 @@
 package com.nexus.core.model.entities;
 
 import com.nexus.core.model.enums.DriverStatus;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
-import jakarta.persistence.Version;
+import jakarta.persistence.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
@@ -61,7 +50,9 @@ public class Driver extends BaseEntity {
     @Column(name = "hr_employee_id")
     private String hrEmployeeId;
 
-    /** IAM user id of the driver's employee login (set by onboarding). */
+    /**
+     * IAM user id of the driver's employee login (set by onboarding).
+     */
     @Column(name = "iam_user_id")
     private Long iamUserId;
 

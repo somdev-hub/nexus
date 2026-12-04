@@ -1,9 +1,8 @@
 package com.nexus.core.service.interfaces;
 
+import com.nexus.core.payload.SupplierCatalogDto;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
-
-import com.nexus.core.payload.SupplierCatalogDto;
 
 import java.util.Map;
 

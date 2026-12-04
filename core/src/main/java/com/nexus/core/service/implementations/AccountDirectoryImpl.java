@@ -1,7 +1,7 @@
 package com.nexus.core.service.implementations;
 
-import com.nexus.core.model.entities.Account;
 import com.nexus.core.exception.ResourceNotFoundException;
+import com.nexus.core.model.entities.Account;
 import com.nexus.core.repository.AccountRepository;
 import com.nexus.core.service.interfaces.AccountDirectory;
 import lombok.RequiredArgsConstructor;

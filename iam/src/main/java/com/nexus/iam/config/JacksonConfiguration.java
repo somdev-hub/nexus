@@ -16,17 +16,17 @@ import java.time.LocalDateTime;
 @Configuration
 public class JacksonConfiguration {
 
-  @Bean
-  public ObjectMapper customObjectMapper() {
-    // Create ObjectMapper for Jackson 2.x
-    ObjectMapper objectMapper = new ObjectMapper();
-    objectMapper.enable(SerializationFeature.INDENT_OUTPUT);
+    @Bean
+    public ObjectMapper customObjectMapper() {
+        // Create ObjectMapper for Jackson 2.x
+        ObjectMapper objectMapper = new ObjectMapper();
+        objectMapper.enable(SerializationFeature.INDENT_OUTPUT);
 
-    // Register custom serializer module
-    SimpleModule module = new SimpleModule();
-    module.addSerializer(LocalDateTime.class, new LocalDateTimeSerializer());
-    objectMapper.registerModule(module);
+        // Register custom serializer module
+        SimpleModule module = new SimpleModule();
+        module.addSerializer(LocalDateTime.class, new LocalDateTimeSerializer());
+        objectMapper.registerModule(module);
 
-    return objectMapper;
-  }
+        return objectMapper;
+    }
 }

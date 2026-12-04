@@ -1,10 +1,9 @@
 package com.nexus.core.payload;
 
-import java.sql.Timestamp;
-
 import com.nexus.core.model.enums.PartnershipQuotationStatus;
-
 import lombok.Data;
+
+import java.sql.Timestamp;
 
 @Data
 public class LogisticsPartnershipQuotationDto {

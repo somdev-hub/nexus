@@ -1,12 +1,10 @@
 package com.nexus.core.controller;
 
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
 import com.nexus.core.annotation.LogActivity;
 import com.nexus.core.service.interfaces.RetailerAnalyticsService;
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/core/analytics/retailer")

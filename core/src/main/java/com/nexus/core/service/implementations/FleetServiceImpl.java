@@ -1,15 +1,16 @@
 package com.nexus.core.service.implementations;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.sql.Timestamp;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-
+import com.nexus.core.exception.ResourceNotFoundException;
+import com.nexus.core.model.entities.*;
+import com.nexus.core.model.enums.*;
+import com.nexus.core.payload.*;
+import com.nexus.core.repository.*;
+import com.nexus.core.security.OrganizationContextHolder;
+import com.nexus.core.service.interfaces.AccountDirectory;
+import com.nexus.core.service.interfaces.FleetService;
+import com.nexus.core.service.interfaces.LogisticsBillingService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -18,36 +19,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.nexus.core.exception.ResourceNotFoundException;
-import com.nexus.core.model.entities.Account;
-import com.nexus.core.model.entities.Driver;
-import com.nexus.core.model.entities.DriverCommission;
-import com.nexus.core.model.entities.FleetAsset;
-import com.nexus.core.model.entities.MaintenanceRecord;
-import com.nexus.core.model.entities.Shipment;
-import com.nexus.core.model.enums.DriverCommissionStatus;
-import com.nexus.core.model.enums.DriverStatus;
-import com.nexus.core.model.enums.FleetAssetStatus;
-import com.nexus.core.model.enums.FleetAssetType;
-import com.nexus.core.model.enums.MaintenanceStatus;
-import com.nexus.core.model.enums.ShipmentStatus;
-import com.nexus.core.payload.AssetDriverHistoryDto;
-import com.nexus.core.payload.AssetShipmentDto;
-import com.nexus.core.payload.DriverDto;
-import com.nexus.core.payload.FleetAssetDto;
-import com.nexus.core.payload.MaintenanceRecordDto;
-import com.nexus.core.repository.DriverCommissionRepo;
-import com.nexus.core.repository.DriverRepo;
-import com.nexus.core.repository.FleetAssetRepo;
-import com.nexus.core.repository.MaintenanceRecordRepo;
-import com.nexus.core.repository.ShipmentRepo;
-import com.nexus.core.security.OrganizationContextHolder;
-import com.nexus.core.service.interfaces.AccountDirectory;
-import com.nexus.core.service.interfaces.FleetService;
-import com.nexus.core.service.interfaces.LogisticsBillingService;
-
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -91,7 +65,9 @@ public class FleetServiceImpl implements FleetService {
         var orgId = OrganizationContextHolder.requireOrganizationId();
         Account org = accountDirectory.getOrCreateAccount(orgId);
         assetRepo.findByAssetNumberAndLogisticsOrgAccountId(dto.getAssetNumber(), orgId)
-                .ifPresent(a -> { throw new IllegalArgumentException("Asset number already exists: " + dto.getAssetNumber()); });
+                .ifPresent(a -> {
+                    throw new IllegalArgumentException("Asset number already exists: " + dto.getAssetNumber());
+                });
         var asset = modelMapper.map(dto, FleetAsset.class);
         asset.setAssetId(null);
         asset.setLogisticsOrg(org);
@@ -182,7 +158,9 @@ public class FleetServiceImpl implements FleetService {
         var orgId = OrganizationContextHolder.requireOrganizationId();
         Account org = accountDirectory.getOrCreateAccount(orgId);
         driverRepo.findByDriverCodeAndLogisticsOrgAccountId(dto.getDriverCode(), orgId)
-                .ifPresent(d -> { throw new IllegalArgumentException("Driver code already exists: " + dto.getDriverCode()); });
+                .ifPresent(d -> {
+                    throw new IllegalArgumentException("Driver code already exists: " + dto.getDriverCode());
+                });
         var driver = modelMapper.map(dto, Driver.class);
         driver.setDriverId(null);
         driver.setLogisticsOrg(org);
@@ -344,7 +322,8 @@ public class FleetServiceImpl implements FleetService {
             if (record.getAsset() != null) {
                 record.getAsset().setStatus(FleetAssetStatus.AVAILABLE);
                 record.getAsset().setLastMaintenanceDate(record.getCompletedDate());
-                if (record.getOdometerReading() != null) record.getAsset().setCurrentMileage(record.getOdometerReading());
+                if (record.getOdometerReading() != null)
+                    record.getAsset().setCurrentMileage(record.getOdometerReading());
             }
             if (params != null && params.get("cost") != null) {
                 record.setCost(new java.math.BigDecimal(String.valueOf(params.get("cost"))));
@@ -484,7 +463,9 @@ public class FleetServiceImpl implements FleetService {
 
     // ── Driver commissions ──────────────────────────────────────────────
 
-    /** Trip completion states that earn a driver commission. */
+    /**
+     * Trip completion states that earn a driver commission.
+     */
     private static final List<ShipmentStatus> COMMISSION_TRIP_STATUSES =
             List.of(ShipmentStatus.DELIVERED, ShipmentStatus.PARTIALLY_DELIVERED, ShipmentStatus.CLOSED);
 
@@ -571,8 +552,8 @@ public class FleetServiceImpl implements FleetService {
         c.setPaidAt(new Timestamp(System.currentTimeMillis()));
         String reference = body != null && body.get("reference") != null
                 && !String.valueOf(body.get("reference")).isBlank()
-                        ? String.valueOf(body.get("reference"))
-                        : "MANUAL";
+                ? String.valueOf(body.get("reference"))
+                : "MANUAL";
         c.setPaymentRef(reference);
         if (body != null && body.get("notes") != null && !String.valueOf(body.get("notes")).isBlank()) {
             c.setNotes(String.valueOf(body.get("notes")));
@@ -625,7 +606,9 @@ public class FleetServiceImpl implements FleetService {
         return row;
     }
 
-    /** Self-heal: one commission line per delivered trip, equal to the matched route capacity's flat driver fees. */
+    /**
+     * Self-heal: one commission line per delivered trip, equal to the matched route capacity's flat driver fees.
+     */
     private void ensureDriverCommissions(Driver d, Long orgId) {
         List<Shipment> delivered = shipmentRepo.findByAssignedDriverIdAndLogisticsOrgAccountIdAndStatusIn(
                 d.getDriverId(), orgId, COMMISSION_TRIP_STATUSES);
@@ -645,8 +628,8 @@ public class FleetServiceImpl implements FleetService {
                 c.setShipmentStatus(s.getStatus() != null ? s.getStatus().name() : null);
                 c.setDeliveredAt(s.getDeliveryDate() != null ? s.getDeliveryDate()
                         : s.getActualArrival() != null
-                                ? new java.sql.Date(s.getActualArrival().getTime())
-                                : null);
+                          ? new java.sql.Date(s.getActualArrival().getTime())
+                          : null);
                 c.setStatus(DriverCommissionStatus.PENDING);
             }
             if (c.getStatus() == DriverCommissionStatus.PENDING) {

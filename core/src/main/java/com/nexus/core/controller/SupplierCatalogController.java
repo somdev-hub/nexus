@@ -1,16 +1,14 @@
 package com.nexus.core.controller;
 
+import com.nexus.core.annotation.LogActivity;
+import com.nexus.core.payload.SupplierCatalogDto;
+import com.nexus.core.service.interfaces.SupplierCatalogService;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import com.nexus.core.annotation.LogActivity;
-import com.nexus.core.payload.SupplierCatalogDto;
-import com.nexus.core.service.interfaces.SupplierCatalogService;
-
-import lombok.RequiredArgsConstructor;
 
 import java.util.Map;
 
@@ -55,8 +53,8 @@ public class SupplierCatalogController {
     @PutMapping("/{id}/status")
     @LogActivity("Transition Supplier Catalog Status")
     public ResponseEntity<?> transitionStatus(@PathVariable Long id,
-            @RequestParam String newStatus,
-            @RequestBody(required = false) Map<String, Object> params) {
+                                              @RequestParam String newStatus,
+                                              @RequestBody(required = false) Map<String, Object> params) {
         return catalogService.transitionStatus(id, newStatus, params);
     }
 

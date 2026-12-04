@@ -6,8 +6,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
 import java.sql.Date;
 import java.util.Optional;
+
 public interface CollaborativeForecastRepo extends JpaRepository<CollaborativeForecast, Long> {
 
     Optional<CollaborativeForecast> findByForecastIdAndSupplierOrgAccountId(Long forecastId, Long orgId);

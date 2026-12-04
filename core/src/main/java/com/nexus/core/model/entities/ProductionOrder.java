@@ -16,51 +16,51 @@ import java.util.List;
 @Table(name = "t_production_orders", schema = "core")
 public class ProductionOrder extends BaseEntity {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	@Column(name = "production_order_id")
-	private Long productionOrderId;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "production_order_id")
+    private Long productionOrderId;
 
-	@ManyToOne(fetch = FetchType.LAZY)
-	@JoinColumn(name = "product_id", referencedColumnName = "product_id", nullable = false)
-	@ToString.Exclude
-	@EqualsAndHashCode.Exclude
-	private Product product;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "product_id", referencedColumnName = "product_id", nullable = false)
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private Product product;
 
-	@ManyToOne(fetch = FetchType.LAZY)
-	@JoinColumn(name = "warehouse_id", referencedColumnName = "warehouse_id")
-	@ToString.Exclude
-	@EqualsAndHashCode.Exclude
-	private Warehouse warehouse;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "warehouse_id", referencedColumnName = "warehouse_id")
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private Warehouse warehouse;
 
-	private Long org;
+    private Long org;
 
-	private Double quantity;
+    private Double quantity;
 
-	@Enumerated(EnumType.STRING)
-	@Column(name = "status")
-	private ProductionStatus status = ProductionStatus.PLANNED;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status")
+    private ProductionStatus status = ProductionStatus.PLANNED;
 
-	private Double revenueAmount;
+    private Double revenueAmount;
 
-	@Column(name = "deadline")
-	private Timestamp deadline;
+    @Column(name = "deadline")
+    private Timestamp deadline;
 
-	@Column(name = "started_at")
-	private Timestamp startedAt;
+    @Column(name = "started_at")
+    private Timestamp startedAt;
 
-	@Column(name = "completed_at")
-	private Timestamp completedAt;
+    @Column(name = "completed_at")
+    private Timestamp completedAt;
 
-	@Column(name = "notes", columnDefinition = "TEXT")
-	private String notes;
+    @Column(name = "notes", columnDefinition = "TEXT")
+    private String notes;
 
-	@OneToMany(mappedBy = "productionOrder", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
-	@ToString.Exclude
-	@EqualsAndHashCode.Exclude
-	private List<ProductionOrderMaterial> materials = new ArrayList<>();
+    @OneToMany(mappedBy = "productionOrder", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private List<ProductionOrderMaterial> materials = new ArrayList<>();
 
-	public enum ProductionStatus {
-		PLANNED, IN_PROGRESS, COMPLETED, CANCELLED
-	}
+    public enum ProductionStatus {
+        PLANNED, IN_PROGRESS, COMPLETED, CANCELLED
+    }
 }

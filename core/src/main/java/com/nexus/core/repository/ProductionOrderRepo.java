@@ -6,5 +6,5 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ProductionOrderRepo extends JpaRepository<ProductionOrder, Long> {
-	Page<ProductionOrder> findByOrg(Long orgId, Pageable pageable);
+    Page<ProductionOrder> findByOrg(Long orgId, Pageable pageable);
 }

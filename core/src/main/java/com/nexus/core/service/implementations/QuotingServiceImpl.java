@@ -1,14 +1,13 @@
 package com.nexus.core.service.implementations;
 
-import com.nexus.core.dto.ShipmentDto;
+import com.nexus.core.exception.ResourceNotFoundException;
 import com.nexus.core.model.entities.Account;
 import com.nexus.core.model.entities.CapacityForecast;
-import com.nexus.core.model.enums.QuoteStatus;
 import com.nexus.core.model.entities.Shipment;
-import com.nexus.core.model.enums.ShipmentMode;
 import com.nexus.core.model.entities.ShipmentQuote;
+import com.nexus.core.model.enums.QuoteStatus;
+import com.nexus.core.model.enums.ShipmentMode;
 import com.nexus.core.model.enums.ShipmentStatus;
-import com.nexus.core.exception.ResourceNotFoundException;
 import com.nexus.core.payload.ShipmentQuoteDto;
 import com.nexus.core.repository.CapacityForecastRepo;
 import com.nexus.core.repository.ShipmentQuoteRepo;
@@ -90,7 +89,7 @@ public class QuotingServiceImpl implements QuotingService {
                 .filter(s -> searchFilter == null || searchFilter.isBlank()
                         || (s.getShipmentNumber() != null && s.getShipmentNumber().toLowerCase().contains(searchFilter.toLowerCase()))
                         || (s.getPurchaseOrder() != null && s.getPurchaseOrder().getPoNumber() != null
-                                && s.getPurchaseOrder().getPoNumber().toLowerCase().contains(searchFilter.toLowerCase())))
+                        && s.getPurchaseOrder().getPoNumber().toLowerCase().contains(searchFilter.toLowerCase())))
                 .map(toRow)
                 .toList();
         var combined = new java.util.ArrayList<>(open);
@@ -111,8 +110,8 @@ public class QuotingServiceImpl implements QuotingService {
     // shipmentMode, …), so ModelMapper left most values null. Every field
     // the board displays is mapped here by hand.
     private Map<String, Object> toLoadBoardRow(Shipment s,
-            List<CapacityForecast> publicCapacities,
-            Map<Long, List<CapacityForecast>> orgCapacityCache) {
+                                               List<CapacityForecast> publicCapacities,
+                                               Map<Long, List<CapacityForecast>> orgCapacityCache) {
         Map<String, Object> row = new java.util.LinkedHashMap<>();
         row.put("shipmentId", s.getShipmentId());
         row.put("shipmentNumber", s.getShipmentNumber());
@@ -132,12 +131,12 @@ public class QuotingServiceImpl implements QuotingService {
         // text (which carries the city) so the field is never blank.
         row.put("pickupCity", route != null && route.getOriginLane() != null
                 && !route.getOriginLane().isBlank()
-                        ? route.getOriginLane()
-                        : s.getPickupLocation());
+                ? route.getOriginLane()
+                : s.getPickupLocation());
         row.put("deliveryCity", route != null && route.getDestinationLane() != null
                 && !route.getDestinationLane().isBlank()
-                        ? route.getDestinationLane()
-                        : s.getDeliveryLocation());
+                ? route.getDestinationLane()
+                : s.getDeliveryLocation());
         row.put("pickupLocation", s.getPickupLocation());
         row.put("pickupAddress", s.getPickupAddress());
         row.put("deliveryLocation", s.getDeliveryLocation());
@@ -206,8 +205,8 @@ public class QuotingServiceImpl implements QuotingService {
     // logistics org's own lanes (private included) when set, else any
     // public lane. First covering lane with a transport mode wins.
     private CapacityForecast matchRouteCapacity(Shipment s,
-            List<CapacityForecast> publicCapacities,
-            Map<Long, List<CapacityForecast>> orgCapacityCache) {
+                                                List<CapacityForecast> publicCapacities,
+                                                Map<Long, List<CapacityForecast>> orgCapacityCache) {
         List<CapacityForecast> candidates = publicCapacities;
         if (s.getLogisticsOrg() != null && s.getLogisticsOrg().getAccountId() != null) {
             Long logisticsOrgId = s.getLogisticsOrg().getAccountId();
@@ -278,7 +277,7 @@ public class QuotingServiceImpl implements QuotingService {
                 .filter(s -> searchFilter == null || searchFilter.isBlank()
                         || (s.getShipmentNumber() != null && s.getShipmentNumber().toLowerCase().contains(searchFilter.toLowerCase()))
                         || (s.getPurchaseOrder() != null && s.getPurchaseOrder().getPoNumber() != null
-                                && s.getPurchaseOrder().getPoNumber().toLowerCase().contains(searchFilter.toLowerCase())))
+                        && s.getPurchaseOrder().getPoNumber().toLowerCase().contains(searchFilter.toLowerCase())))
                 .map(s -> toLoadBoardRow(s, publicCapacities, orgCapacityCache))
                 .toList();
         int total = rows.size();

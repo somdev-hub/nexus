@@ -1,17 +1,12 @@
 package com.nexus.core.model.entities;
 
-import java.math.BigDecimal;
-import java.sql.Timestamp;
-
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
+
+import java.math.BigDecimal;
+import java.sql.Timestamp;
 
 /**
  * Frozen payable quote. The checkout may only collect against a live
@@ -25,41 +20,47 @@ import lombok.ToString;
 @Table(name = "t_logistics_pay_quotes", schema = "core")
 public class LogisticsPayQuote extends BaseEntity {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	private Long quoteDbId;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long quoteDbId;
 
-	@Column(nullable = false, unique = true)
-	private String quoteRef;
+    @Column(nullable = false, unique = true)
+    private String quoteRef;
 
-	@Column(nullable = false, unique = true)
-	private String idempotencyKey;
+    @Column(nullable = false, unique = true)
+    private String idempotencyKey;
 
-	private Long partnershipId;
+    private Long partnershipId;
 
-	/** TRIP_BATCH or STATEMENT. */
-	private String kind;
+    /**
+     * TRIP_BATCH or STATEMENT.
+     */
+    private String kind;
 
-	/** JSON snapshot of quoted lines (line ids + frozen amounts). */
-	@Column(columnDefinition = "TEXT")
-	private String payloadJson;
+    /**
+     * JSON snapshot of quoted lines (line ids + frozen amounts).
+     */
+    @Column(columnDefinition = "TEXT")
+    private String payloadJson;
 
-	@Column(precision = 19, scale = 4)
-	private BigDecimal baseTotal = BigDecimal.ZERO;
+    @Column(precision = 19, scale = 4)
+    private BigDecimal baseTotal = BigDecimal.ZERO;
 
-	@Column(precision = 19, scale = 4)
-	private BigDecimal feeTotal = BigDecimal.ZERO;
+    @Column(precision = 19, scale = 4)
+    private BigDecimal feeTotal = BigDecimal.ZERO;
 
-	@Column(precision = 19, scale = 4)
-	private BigDecimal penaltyTotal = BigDecimal.ZERO;
+    @Column(precision = 19, scale = 4)
+    private BigDecimal penaltyTotal = BigDecimal.ZERO;
 
-	@Column(precision = 19, scale = 4)
-	private BigDecimal grandTotal = BigDecimal.ZERO;
+    @Column(precision = 19, scale = 4)
+    private BigDecimal grandTotal = BigDecimal.ZERO;
 
-	/** OPEN, COMPLETED, EXPIRED. */
-	private String status = "OPEN";
+    /**
+     * OPEN, COMPLETED, EXPIRED.
+     */
+    private String status = "OPEN";
 
-	private Timestamp expiresAt;
+    private Timestamp expiresAt;
 
-	private String intentRef;
+    private String intentRef;
 }

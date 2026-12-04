@@ -6,17 +6,17 @@ import java.sql.Timestamp;
 
 @Data
 public class ActivityLogDto {
-  private String requestUrl;
+    private String requestUrl;
 
-  private String httpMethod;
+    private String httpMethod;
 
-  private int responseStatus;
+    private int responseStatus;
 
-  private String request;
+    private String request;
 
-  private String response;
+    private String response;
 
-  private Long userId;
+    private Long userId;
 
-  private Timestamp createdOn = new Timestamp(System.currentTimeMillis());
+    private Timestamp createdOn = new Timestamp(System.currentTimeMillis());
 }

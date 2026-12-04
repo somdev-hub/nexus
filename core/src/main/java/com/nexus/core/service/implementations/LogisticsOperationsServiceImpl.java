@@ -1,14 +1,22 @@
 package com.nexus.core.service.implementations;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.sql.Timestamp;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-
+import com.nexus.core.exception.ResourceNotFoundException;
+import com.nexus.core.model.entities.Account;
+import com.nexus.core.model.entities.CapacityForecast;
+import com.nexus.core.model.entities.ConsolidationGroup;
+import com.nexus.core.model.entities.Shipment;
+import com.nexus.core.model.enums.ConsolidationStatus;
+import com.nexus.core.model.enums.FleetAssetStatus;
+import com.nexus.core.model.enums.FleetAssetType;
+import com.nexus.core.model.enums.ShipmentStatus;
+import com.nexus.core.payload.CapacityForecastDto;
+import com.nexus.core.payload.ConsolidationGroupDto;
+import com.nexus.core.repository.*;
+import com.nexus.core.security.OrganizationContextHolder;
+import com.nexus.core.service.interfaces.AccountDirectory;
+import com.nexus.core.service.interfaces.LogisticsOperationsService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -17,29 +25,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.nexus.core.model.entities.Account;
-import com.nexus.core.model.entities.CapacityForecast;
-import com.nexus.core.model.entities.ConsolidationGroup;
-import com.nexus.core.model.entities.Partnership;
-import com.nexus.core.model.enums.ConsolidationStatus;
-import com.nexus.core.model.enums.FleetAssetStatus;
-import com.nexus.core.model.enums.FleetAssetType;
-import com.nexus.core.model.entities.Shipment;
-import com.nexus.core.model.enums.ShipmentStatus;
-import com.nexus.core.exception.ResourceNotFoundException;
-import com.nexus.core.payload.CapacityForecastDto;
-import com.nexus.core.payload.ConsolidationGroupDto;
-import com.nexus.core.repository.CapacityForecastRepo;
-import com.nexus.core.repository.ConsolidationGroupRepo;
-import com.nexus.core.repository.FleetAssetRepo;
-import com.nexus.core.repository.PartnershipRepo;
-import com.nexus.core.repository.ShipmentRepo;
-import com.nexus.core.security.OrganizationContextHolder;
-import com.nexus.core.service.interfaces.AccountDirectory;
-import com.nexus.core.service.interfaces.LogisticsOperationsService;
-
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Timestamp;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -193,7 +182,7 @@ public class LogisticsOperationsServiceImpl implements LogisticsOperationsServic
             boolean involvesCaller = (partnership.getPrimaryOrg() != null
                     && partnership.getPrimaryOrg().getAccountId().equals(orgId))
                     || (partnership.getSecondaryOrg() != null
-                            && partnership.getSecondaryOrg().getAccountId().equals(orgId));
+                    && partnership.getSecondaryOrg().getAccountId().equals(orgId));
             if (!involvesCaller) {
                 return ResponseEntity.badRequest()
                         .body(Map.of("error", "Partnership does not involve your organization"));
@@ -355,6 +344,7 @@ public class LogisticsOperationsServiceImpl implements LogisticsOperationsServic
         double surcharge = capacity.getTotalFuelRequired() * capacity.getFuelPrice();
         capacity.setFuelSurcharge(Math.round(surcharge * 100.0) / 100.0);
     }
+
     private void deriveUnitVolume(CapacityForecast capacity) {
         // Auto-fill unit volume from LxWxH (normalized to the volume UoM).
         if (capacity.getUnitVolume() != null) return;

@@ -1,21 +1,20 @@
 package com.nexus.core.config;
 
-import java.util.List;
-
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
-import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.nexus.core.model.entities.ConsignmentStock;
 import com.nexus.core.model.entities.Shipment;
 import com.nexus.core.model.entities.VmiConfig;
 import com.nexus.core.repository.ConsignmentStockRepo;
 import com.nexus.core.repository.ShipmentRepo;
 import com.nexus.core.repository.VmiConfigRepo;
-
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 /**
  * Legacy consignment-fill and VMI-replenishment shipments were created without
@@ -38,7 +37,7 @@ public class CoreShipmentOwnershipRunner implements ApplicationRunner {
 
     @Override
     @Transactional
-    public void run(ApplicationArguments args) {
+    public void run(@NonNull ApplicationArguments args) {
         List<Shipment> legacy =
                 shipmentRepo.findBySupplierOrgIsNullAndReferenceTypeIn(CORE_REFERENCE_TYPES);
         int healed = 0;

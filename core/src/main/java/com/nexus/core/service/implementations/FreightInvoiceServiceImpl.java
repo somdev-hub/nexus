@@ -1,10 +1,10 @@
 package com.nexus.core.service.implementations;
 
+import com.nexus.core.exception.ResourceNotFoundException;
 import com.nexus.core.model.entities.Account;
 import com.nexus.core.model.entities.FreightInvoice;
-import com.nexus.core.model.enums.FreightInvoiceStatus;
 import com.nexus.core.model.entities.Shipment;
-import com.nexus.core.exception.ResourceNotFoundException;
+import com.nexus.core.model.enums.FreightInvoiceStatus;
 import com.nexus.core.payload.FreightInvoiceDto;
 import com.nexus.core.repository.AccountRepository;
 import com.nexus.core.repository.FreightInvoiceRepo;
@@ -24,7 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.sql.Date;
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -108,12 +107,15 @@ public class FreightInvoiceServiceImpl implements FreightInvoiceService {
     @Override
     @Transactional(readOnly = true)
     public ResponseEntity<?> getAllFreightInvoices(String status, Long shipmentId, Long logisticsOrgId,
-            Date issuedStart, Date issuedEnd, Date dueStart, Date dueEnd, String pmsStatus, Pageable pageable) {
+                                                   Date issuedStart, Date issuedEnd, Date dueStart, Date dueEnd, String pmsStatus, Pageable pageable) {
         Long orgId = OrganizationContextHolder.requireOrganizationId();
         FreightInvoiceStatus st = null;
         if (status != null && !status.isBlank()) {
-            try { st = FreightInvoiceStatus.valueOf(status.toUpperCase()); }
-            catch (IllegalArgumentException e) { return ResponseEntity.badRequest().body(Map.of("error", "Invalid status: " + status)); }
+            try {
+                st = FreightInvoiceStatus.valueOf(status.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Invalid status: " + status));
+            }
         }
         Page<FreightInvoice> page = freightInvoiceRepo.findByOrgWithFilters(orgId, st, shipmentId, logisticsOrgId,
                 issuedStart, issuedEnd, dueStart, dueEnd, pmsStatus, pageable);
@@ -160,8 +162,11 @@ public class FreightInvoiceServiceImpl implements FreightInvoiceService {
         FreightInvoice fi = freightInvoiceRepo.findByFreightInvoiceIdAndRetailerOrgAccountId(id, orgId)
                 .orElseThrow(() -> new ResourceNotFoundException("FreightInvoice", "freightInvoiceId", id));
         FreightInvoiceStatus target;
-        try { target = FreightInvoiceStatus.valueOf(newStatus.toUpperCase()); }
-        catch (IllegalArgumentException e) { return ResponseEntity.badRequest().body(Map.of("error", "Invalid status: " + newStatus)); }
+        try {
+            target = FreightInvoiceStatus.valueOf(newStatus.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Invalid status: " + newStatus));
+        }
 
         if (!isTransitionAllowed(fi.getStatus(), target)) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", "Transition not allowed: " + fi.getStatus() + " -> " + target));
@@ -258,7 +263,7 @@ public class FreightInvoiceServiceImpl implements FreightInvoiceService {
     }
 
     private String generateInvoiceNumber() {
-        return "FI-" + System.currentTimeMillis() + "-" + (int)(Math.random() * 1000);
+        return "FI-" + System.currentTimeMillis() + "-" + (int) (Math.random() * 1000);
     }
 
     private FreightInvoiceDto mapToDto(FreightInvoice fi) {

@@ -1,13 +1,15 @@
 package com.nexus.core.repository;
 
-import com.nexus.core.model.enums.QuoteStatus;
 import com.nexus.core.model.entities.ShipmentQuote;
+import com.nexus.core.model.enums.QuoteStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
 import java.util.Optional;
+
 public interface ShipmentQuoteRepo extends JpaRepository<ShipmentQuote, Long> {
 
     @Query("SELECT q FROM ShipmentQuote q WHERE q.quoteId = :id AND q.logisticsOrg.accountId = :orgId")

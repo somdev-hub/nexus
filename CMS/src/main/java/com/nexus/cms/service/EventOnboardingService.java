@@ -26,7 +26,7 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.ObjectUtils;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.io.ByteArrayInputStream;
@@ -48,7 +48,7 @@ public class EventOnboardingService {
 	private final CommonUtils commonUtils;
 	private final RestService restService;
 	private final ModelMapper modelMapper;
-	private final RestTemplate restTemplate;
+	private final RestClient restClient;
 	private final JavaMailSender javaMailSender;
 	private final KafkaBacklogService kafkaBacklogService;
 	private final KafkaBacklogsRepo kafkaBacklogsRepo;
@@ -279,7 +279,7 @@ public class EventOnboardingService {
 			}
 			String templateHtmlUrl = eventTemplate.getTemplateHtmlUrl();
 			// fetch the html content (may be encrypted or plain HTML)
-			String templateHtmlEncrypted = restTemplate.getForObject(templateHtmlUrl, String.class);
+			String templateHtmlEncrypted = restClient.get().uri(templateHtmlUrl).retrieve().body(String.class);
 			if (ObjectUtils.isEmpty(templateHtmlEncrypted)) {
 				throw new ServiceLevelException("EventOnboardingService",
 						"Failed to fetch template HTML content from URL: " + templateHtmlUrl, "triggerMail",

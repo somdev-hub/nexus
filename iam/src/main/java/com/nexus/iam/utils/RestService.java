@@ -1,40 +1,37 @@
 package com.nexus.iam.utils;
 
-import java.io.IOException;
-import java.util.Map;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nexus.iam.entities.Logs;
+import com.nexus.iam.repository.LogsRepo;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ByteArrayResource;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.core.io.Resource;
+import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.nexus.iam.entities.Logs;
-import com.nexus.iam.repository.LogsRepo;
-
-import lombok.RequiredArgsConstructor;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class RestService {
     private final LogsRepo logsRepo;
-
     private final CommonUtils commonUtils;
-
-    // Used for the terminal response read: its StringHttpMessageConverter
-    // supports ALL media types, so JSON, text and binary (octet-stream)
-    // bodies are all readable as text — something RestClient's String
-    // decoding cannot do.
-    private final RestTemplate restTemplate;
+    // Shared RestClient configured in RestClientConfig. Its converters include
+    // a StringHttpMessageConverter that supports ALL media types, so JSON, text
+    // and binary (octet-stream) bodies are all readable as text.
+    private final RestClient restClient;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -47,25 +44,11 @@ public class RestService {
             return Map.of();
         }
         try {
-            return objectMapper.readValue(responseBody, new TypeReference<Map<String, Object>>() {});
+            return objectMapper.readValue(responseBody, new TypeReference<>() {
+            });
         } catch (Exception e) {
             // If not valid JSON, return empty map
             return Map.of();
-        }
-    }
-
-    /**
-     * Parse JSON response body into a specific type.
-     * Returns null if body is null, empty, or not valid JSON for the target type.
-     */
-    public <T> T parseJsonResponse(String responseBody, Class<T> targetType) {
-        if (responseBody == null || responseBody.trim().isEmpty()) {
-            return null;
-        }
-        try {
-            return objectMapper.readValue(responseBody, targetType);
-        } catch (Exception e) {
-            return null;
         }
     }
 
@@ -86,15 +69,15 @@ public class RestService {
 
     @SuppressWarnings("unchecked")
     public ResponseEntity<String> iamRestCall(String url, Object payload, Map<String, String> headers,
-            HttpMethod method, Long userId) {
+                                              HttpMethod method, Long userId) {
         ResponseEntity<String> responseEntity = null;
         String requestLog = null;
         try {
             boolean isMultipartByHeader = headers != null
                     && headers.entrySet().stream()
-                            .anyMatch(e -> "Content-Type".equalsIgnoreCase(e.getKey())
-                                    && e.getValue() != null
-                                    && e.getValue().toLowerCase().contains(MediaType.MULTIPART_FORM_DATA_VALUE));
+                    .anyMatch(e -> "Content-Type".equalsIgnoreCase(e.getKey())
+                            && e.getValue() != null
+                            && e.getValue().toLowerCase().contains(MediaType.MULTIPART_FORM_DATA_VALUE));
 
             // Check if payload contains multipart files - handle any Map implementation.
             // NOTE: MultiValueMap bodies store values as lists, so look inside
@@ -102,12 +85,10 @@ public class RestService {
             // Content-Type (boundary is auto-set), so the header alone is not
             // a reliable signal.
             boolean hasMultipartFile = false;
-            if (payload instanceof Map) {
-                @SuppressWarnings("rawtypes")
-                Map payloadMap = (Map) payload;
-                System.out.println("DEBUG RestService: payloadMap size=" + payloadMap.size() + ", keys=" + payloadMap.keySet());
+            if (payload instanceof @SuppressWarnings("rawtypes")Map payloadMap) {
+                log.info("DEBUG RestService: payloadMap size={}, keys={}", payloadMap.size(), payloadMap.keySet());
                 for (Object value : payloadMap.values()) {
-                    System.out.println("DEBUG RestService: iterating value=" + value + ", class=" + (value != null ? value.getClass().getName() : "null") + ", isBinary=" + isBinaryPayload(value));
+                    log.info("DEBUG RestService: iterating value={}, class={}, isBinary={}", value, value != null ? value.getClass().getName() : "null", isBinaryPayload(value));
                     if (isBinaryPayload(value)) {
                         hasMultipartFile = true;
                         break;
@@ -115,15 +96,15 @@ public class RestService {
                 }
             }
 
-            System.out.println("DEBUG RestService: isMultipartByHeader=" + isMultipartByHeader + ", hasMultipartFile=" + hasMultipartFile + ", payloadClass=" + (payload != null ? payload.getClass().getName() : "null"));
+            log.info("DEBUG RestService: isMultipartByHeader={}, hasMultipartFile={}, payloadClass={}", isMultipartByHeader, hasMultipartFile, payload != null ? payload.getClass().getName() : "null");
 
             // Check if payload contains multipart files
             if (hasMultipartFile || isMultipartByHeader) {
-                System.out.println("DEBUG RestService: Using handleMultipartRequest");
-                responseEntity = handleMultipartRequest(url, (Map<String, Object>) payload, headers, method);
+                log.info("DEBUG RestService: Using handleMultipartRequest");
+                responseEntity = handleMultipartRequest(url, (Map<String, Object>) Objects.requireNonNull(payload), headers, method);
                 requestLog = serializePayload(payload);
             } else {
-                System.out.println("DEBUG RestService: Using handleRegularRequest");
+                log.info("DEBUG RestService: Using handleRegularRequest");
                 responseEntity = handleRegularRequest(url, payload, headers, method);
                 requestLog = payload != null ? serializePayload(payload) : null;
             }
@@ -158,20 +139,11 @@ public class RestService {
 
                 logsRepo.save(log);
             } catch (Exception logException) {
-                System.err.println("Failed to save REST log for " + url + ": " + logException.getMessage());
+                log.error("Failed to save REST log for {}: {}", url, logException.getMessage());
             }
         }
 
         return responseEntity;
-    }
-
-    private boolean containsMultipartFile(Map<String, Object> map) {
-        for (Object value : map.values()) {
-            if (isBinaryPayload(value)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /**
@@ -252,9 +224,8 @@ public class RestService {
                 || value instanceof java.io.InputStream) {
             return "[binary content omitted]";
         }
-        if (value instanceof java.util.List) {
-            java.util.List<?> list = (java.util.List<?>) value;
-            java.util.List<Object> safeList = new java.util.ArrayList<>(list.size());
+        if (value instanceof List<?> list) {
+            List<Object> safeList = new ArrayList<>(list.size());
             for (Object item : list) {
                 safeList.add(sanitizeForLog(item));
             }
@@ -264,15 +235,15 @@ public class RestService {
     }
 
     private ResponseEntity<String> handleMultipartRequest(String url, Map<String, Object> payload,
-            Map<String, String> headers, HttpMethod method) throws IOException {
-        System.out.println("DEBUG handleMultipartRequest: payload keys=" + payload.keySet());
+                                                          Map<String, String> headers, HttpMethod method) throws IOException {
+        log.info("DEBUG handleMultipartRequest: payload keys={}", payload.keySet());
         // Create multipart body
         MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
         ObjectMapper mapper = new ObjectMapper();
 
         for (Map.Entry<String, Object> entry : payload.entrySet()) {
             Object value = entry.getValue();
-            System.out.println("DEBUG handleMultipartRequest: key=" + entry.getKey() + ", valueClass=" + (value != null ? value.getClass().getName() : "null"));
+            log.info("DEBUG handleMultipartRequest: key={}, valueClass={}", entry.getKey(), value != null ? value.getClass().getName() : "null");
             // MultiValueMap-style bodies store values as lists: flatten them so
             // each file/resource becomes its own part.
             if (value instanceof java.util.List) {
@@ -284,7 +255,7 @@ public class RestService {
             }
         }
 
-        // Build request headers — skip Content-Type (RestTemplate sets multipart boundary automatically)
+        // Build request headers — skip Content-Type (RestClient sets the multipart boundary automatically)
         HttpHeaders httpHeaders = new HttpHeaders();
         if (headers != null) {
             headers.forEach((key, value) -> {
@@ -293,14 +264,18 @@ public class RestService {
                 }
             });
         }
-        // Ensure Content-Type is not set so RestTemplate auto-detects multipart boundary
+        // Ensure Content-Type is not set so RestClient auto-detects the multipart boundary
         httpHeaders.remove("Content-Type");
 
         // Always read response as String to handle any content type
         // (JSON, plain text, XML, binary, etc.) without converter errors.
-        // RestTemplate is used for the terminal read because its String
-        // converter supports ALL media types, unlike RestClient's.
-        return restTemplate.exchange(url, method, new HttpEntity<>(body, httpHeaders), String.class);
+        // The shared RestClient's String converter supports ALL media types.
+        return restClient.method(method)
+                .uri(url)
+                .headers(h -> h.addAll(httpHeaders))
+                .body(body)
+                .retrieve()
+                .toEntity(String.class);
     }
 
     /**
@@ -308,9 +283,8 @@ public class RestService {
      * (never JSON-serialized), everything else becomes a JSON part.
      */
     private void addMultipartPart(MultiValueMap<String, Object> body, String key, Object value,
-            ObjectMapper mapper) throws IOException {
-        if (value instanceof MultipartFile) {
-            MultipartFile file = (MultipartFile) value;
+                                  ObjectMapper mapper) throws IOException {
+        if (value instanceof MultipartFile file) {
             ByteArrayResource fileResource = new ByteArrayResource(file.getBytes()) {
                 @Override
                 public String getFilename() {
@@ -325,25 +299,21 @@ public class RestService {
             body.add(key, filePart);
             return;
         }
-        if (value instanceof org.springframework.core.io.Resource) {
-            org.springframework.core.io.Resource resource = (org.springframework.core.io.Resource) value;
+        if (value instanceof Resource resource) {
             HttpHeaders fileHeaders = new HttpHeaders();
             fileHeaders.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-            HttpEntity<org.springframework.core.io.Resource> filePart = new HttpEntity<>(resource, fileHeaders);
+            HttpEntity<Resource> filePart = new HttpEntity<>(resource, fileHeaders);
             body.add(key, filePart);
             return;
         }
         String jsonPart;
-        if (value instanceof String) {
-            String s = (String) value;
-            String current = s;
+        if (value instanceof String current) {
             String normalized = null;
             for (int i = 0; i < 5; i++) {
                 try {
                     JsonNode node = mapper.readTree(current);
                     if (node.isTextual()) {
                         current = node.textValue();
-                        continue;
                     } else {
                         normalized = mapper.writeValueAsString(node);
                         break;
@@ -363,19 +333,19 @@ public class RestService {
     }
 
     private ResponseEntity<String> handleRegularRequest(String url, Object payload, Map<String, String> headers,
-            HttpMethod method) {
-        HttpHeaders httpHeaders = new HttpHeaders();
+                                                        HttpMethod method) {
+        RestClient.RequestBodySpec request = restClient.method(method).uri(url);
         if (headers != null) {
-            headers.forEach(httpHeaders::set);
+            request = request.headers(h -> headers.forEach(h::set));
         }
 
         // Only add body for non-GET/HEAD requests with non-null payload.
-        // Terminal read goes through RestTemplate (see above) so every
+        // The terminal read goes through RestClient (see above) so every
         // content type is readable as text.
-        HttpEntity<?> entity = (payload != null && method != HttpMethod.GET && method != HttpMethod.HEAD)
-                ? new HttpEntity<>(payload, httpHeaders)
-                : new HttpEntity<>(httpHeaders);
-        return restTemplate.exchange(url, method, entity, String.class);
+        if (payload != null && method != HttpMethod.GET && method != HttpMethod.HEAD) {
+            request = request.body(payload);
+        }
+        return request.retrieve().toEntity(String.class);
     }
 
 }

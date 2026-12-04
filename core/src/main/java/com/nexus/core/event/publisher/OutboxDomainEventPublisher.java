@@ -5,15 +5,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nexus.core.event.DomainEvent;
 import com.nexus.core.event.outbox.EventOutbox;
 import com.nexus.core.event.outbox.EventOutboxRepo;
-import com.nexus.core.event.outbox.OutboxStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.util.Map;
-import java.util.UUID;
 
 /**
  * Writes a domain event into the outbox.

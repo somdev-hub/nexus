@@ -24,7 +24,7 @@ public class KafkaEventTransport implements EventTransport {
     private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
 
     public KafkaEventTransport(KafkaTemplate<String, Object> kafkaTemplate,
-                              com.fasterxml.jackson.databind.ObjectMapper objectMapper) {
+                               com.fasterxml.jackson.databind.ObjectMapper objectMapper) {
         this.kafkaTemplate = kafkaTemplate;
         this.objectMapper = objectMapper;
     }

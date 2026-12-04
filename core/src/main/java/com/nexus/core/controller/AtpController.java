@@ -1,12 +1,10 @@
 package com.nexus.core.controller;
 
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
 import com.nexus.core.annotation.LogActivity;
 import com.nexus.core.service.interfaces.AtpService;
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 import java.sql.Date;
 
@@ -20,7 +18,7 @@ public class AtpController {
     @GetMapping("/catalog/{catalogId}")
     @LogActivity("Get ATP for Catalog")
     public ResponseEntity<?> getAtpForCatalog(@PathVariable Long catalogId,
-            @RequestParam(required = false) Double requestedQuantity) {
+                                              @RequestParam(required = false) Double requestedQuantity) {
         return atpService.getAvailableToPromise(catalogId, requestedQuantity);
     }
 

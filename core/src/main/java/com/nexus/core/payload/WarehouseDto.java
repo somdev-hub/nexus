@@ -6,29 +6,29 @@ import lombok.Data;
 
 @Data
 public class WarehouseDto {
-	private Long warehouseId;
+    private Long warehouseId;
 
-	@NotBlank(message = "Warehouse code is required")
-	private String code;
+    @NotBlank(message = "Warehouse code is required")
+    private String code;
 
-	private Long warehouseManager;
+    private Long warehouseManager;
 
-	@NotNull(message = "Organization is required")
-	private Long org;
+    @NotNull(message = "Organization is required")
+    private Long org;
 
-	@NotBlank(message = "Location is required")
-	private String location;
+    @NotBlank(message = "Location is required")
+    private String location;
 
-	@NotNull(message = "Storage capacity is required")
-	private Double storageCapacity;
+    @NotNull(message = "Storage capacity is required")
+    private Double storageCapacity;
 
-	private Double currentUtilization;
+    private Double currentUtilization;
 
-	private String warehouseType = "RESERVE";
+    private String warehouseType = "RESERVE";
 
-	private Double capacityMultiplier = 1.0;
+    private Double capacityMultiplier = 1.0;
 
-	private Double capacity;
+    private Double capacity;
 
-	private Integer fillOrder = 0;
+    private Integer fillOrder = 0;
 }

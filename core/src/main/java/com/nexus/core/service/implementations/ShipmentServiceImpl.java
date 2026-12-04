@@ -1,13 +1,16 @@
 package com.nexus.core.service.implementations;
 
-import java.math.BigDecimal;
-import java.sql.Timestamp;
-import java.util.Currency;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.stream.Collectors;
-
+import com.nexus.core.dto.ShipmentDocumentDto;
+import com.nexus.core.dto.ShipmentDto;
+import com.nexus.core.dto.ShipmentStopDto;
+import com.nexus.core.dto.TrackingEventDto;
+import com.nexus.core.model.entities.*;
+import com.nexus.core.model.enums.*;
+import com.nexus.core.repository.*;
+import com.nexus.core.security.OrganizationContextHolder;
+import com.nexus.core.service.interfaces.ShipmentService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -15,40 +18,13 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.nexus.core.dto.ShipmentDto;
-import com.nexus.core.dto.ShipmentStopDto;
-import com.nexus.core.dto.TrackingEventDto;
-import com.nexus.core.dto.ShipmentDocumentDto;
-import com.nexus.core.model.entities.ShipmentDocument;
-import com.nexus.core.model.entities.Shipment;import com.nexus.core.model.enums.ShipmentDocumentType;
-
-import com.nexus.core.model.enums.PurchaseOrderStatus;
-import com.nexus.core.repository.PurchaseOrderRepo;
-import com.nexus.core.model.enums.ShipmentMode;
-import com.nexus.core.model.enums.ShipmentStatus;
-import com.nexus.core.model.entities.Driver;
-import com.nexus.core.model.entities.FleetAsset;
-import com.nexus.core.model.entities.ShipmentStop;
-import com.nexus.core.model.enums.DriverStatus;
-import com.nexus.core.model.enums.FleetAssetStatus;
-import com.nexus.core.model.enums.StopStatus;
-import com.nexus.core.model.entities.TrackingEvent;
-import com.nexus.core.repository.DriverRepo;
-import com.nexus.core.repository.FleetAssetRepo;
-import com.nexus.core.repository.MaterialRepo;
-import com.nexus.core.repository.ShipmentDocumentRepo;
-import com.nexus.core.repository.AccountRepo;
-import com.nexus.core.repository.ShipmentRepo;
-import com.nexus.core.repository.ShipmentReviewRepo;
-import com.nexus.core.repository.ShipmentStopRepo;
-
-
-import com.nexus.core.security.OrganizationContextHolder;
-import com.nexus.core.repository.TrackingEventRepo;
-import com.nexus.core.service.interfaces.ShipmentService;
-
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.util.Currency;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -196,7 +172,7 @@ public class ShipmentServiceImpl implements ShipmentService {
     @Override
     @Transactional(readOnly = true)
     public Page<ShipmentDto> getRetailerShipments(Long orgId, ShipmentStatus status,
-            String referenceType, String search, Pageable pageable) {
+                                                  String referenceType, String search, Pageable pageable) {
         return shipmentRepo.findRetailerShipments(orgId, status, referenceType, search, pageable)
                 .map(s -> mapShipmentToDto(s));
     }
@@ -551,8 +527,8 @@ public class ShipmentServiceImpl implements ShipmentService {
             }
             if (newStatus == ShipmentStatus.PICKED_UP
                     && (current == PurchaseOrderStatus.ACKNOWLEDGED
-                            || current == PurchaseOrderStatus.PARTIALLY_RECEIVED
-                            || current == PurchaseOrderStatus.AWAITING_PICKUP)) {
+                    || current == PurchaseOrderStatus.PARTIALLY_RECEIVED
+                    || current == PurchaseOrderStatus.AWAITING_PICKUP)) {
                 po.setStatus(PurchaseOrderStatus.PICKED_UP);
                 purchaseOrderRepo.save(po);
             } else if (newStatus == ShipmentStatus.DELIVERED && current != PurchaseOrderStatus.RECEIVED) {
@@ -589,6 +565,7 @@ public class ShipmentServiceImpl implements ShipmentService {
                 .map(max -> max + 1)
                 .orElse(1);
     }
+
     private ShipmentDto mapShipmentToDto(Shipment s) {
         ShipmentDto dto = new ShipmentDto();
         dto.setShipmentId(s.getShipmentId());
@@ -746,12 +723,12 @@ public class ShipmentServiceImpl implements ShipmentService {
             throw new com.nexus.core.exception.ResourceNotFoundException("Shipment", "shipmentId", shipmentId);
         }
         if (shipmentReviewRepo.existsByShipmentId(shipmentId)) {
-             Map<String, Object> already = new java.util.HashMap<>();
-             already.put("success", true);
-             already.put("alreadyReviewed", true);
-             already.put("shipmentId", shipmentId);
-             return already;
-         }
+            Map<String, Object> already = new java.util.HashMap<>();
+            already.put("success", true);
+            already.put("alreadyReviewed", true);
+            already.put("shipmentId", shipmentId);
+            return already;
+        }
 
         int rating = review.get("rating") instanceof Number ? ((Number) review.get("rating")).intValue() : 3;
         double qualityScore = review.get("qualityScore") instanceof Number ? ((Number) review.get("qualityScore")).doubleValue() : 80.0;
@@ -770,15 +747,19 @@ public class ShipmentServiceImpl implements ShipmentService {
         try {
             if (review.get("expectedDelivery") != null) {
                 String exp = String.valueOf(review.get("expectedDelivery"));
-                if (!exp.isBlank()) reviewRecord.setExpectedDelivery(java.sql.Timestamp.valueOf(java.time.LocalDateTime.parse(exp.substring(0, 19).replace("T", " "))));
+                if (!exp.isBlank())
+                    reviewRecord.setExpectedDelivery(java.sql.Timestamp.valueOf(java.time.LocalDateTime.parse(exp.substring(0, 19).replace("T", " "))));
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
         try {
             if (review.get("actualDelivery") != null) {
                 String act = String.valueOf(review.get("actualDelivery"));
-                if (!act.isBlank()) reviewRecord.setActualDelivery(java.sql.Timestamp.valueOf(java.time.LocalDateTime.parse(act.substring(0, 19).replace("T", " "))));
+                if (!act.isBlank())
+                    reviewRecord.setActualDelivery(java.sql.Timestamp.valueOf(java.time.LocalDateTime.parse(act.substring(0, 19).replace("T", " "))));
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
         reviewRecord.setExpectedQuantity(expectedQty);
         reviewRecord.setActualQuantity(actualQty);
         reviewRecord.setComments(comments);

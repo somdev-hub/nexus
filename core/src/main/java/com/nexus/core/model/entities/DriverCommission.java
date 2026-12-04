@@ -1,15 +1,7 @@
 package com.nexus.core.model.entities;
 
 import com.nexus.core.model.enums.DriverCommissionStatus;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-import jakarta.persistence.Version;
+import jakarta.persistence.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
@@ -48,14 +40,18 @@ public class DriverCommission extends BaseEntity {
     @Column(name = "shipment_number")
     private String shipmentNumber;
 
-    /** City lane label of the billed trip (origin → destination). */
+    /**
+     * City lane label of the billed trip (origin → destination).
+     */
     private String lane;
 
     private BigDecimal amount;
 
     private String currency;
 
-    /** Final shipment status at commission generation time. */
+    /**
+     * Final shipment status at commission generation time.
+     */
     @Column(name = "shipment_status")
     private String shipmentStatus;
 

@@ -1,9 +1,9 @@
 package com.nexus.core.payload;
 
-import java.sql.Timestamp;
-
 import lombok.AllArgsConstructor;
 import lombok.Data;
+
+import java.sql.Timestamp;
 
 @Data
 @AllArgsConstructor

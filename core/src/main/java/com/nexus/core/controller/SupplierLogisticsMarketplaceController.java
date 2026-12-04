@@ -1,25 +1,17 @@
 package com.nexus.core.controller;
 
-import java.util.Map;
-
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.web.PageableDefault;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
 import com.nexus.core.annotation.LogActivity;
 import com.nexus.core.payload.PartnershipInvitationDto;
 import com.nexus.core.service.interfaces.LogisticsPartnershipQuotationService;
 import com.nexus.core.service.interfaces.SupplierLogisticsMarketplaceService;
-
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/core/supplier/logistics-marketplace")
@@ -61,7 +53,7 @@ public class SupplierLogisticsMarketplaceController {
     @PostMapping("/shipments/{shipmentId}/handover")
     @LogActivity("Handover Shipment to Logistics")
     public ResponseEntity<?> handoverShipment(@PathVariable Long shipmentId,
-            @RequestBody Map<String, Object> body) {
+                                              @RequestBody Map<String, Object> body) {
         return marketplaceService.handoverShipment(shipmentId, body);
     }
 
@@ -94,7 +86,7 @@ public class SupplierLogisticsMarketplaceController {
     @PostMapping("/quotations/{id}/respond")
     @LogActivity("Respond to Logistics Quotation")
     public ResponseEntity<?> respondToQuotation(@PathVariable Long id,
-            @RequestBody Map<String, Object> body) {
+                                                @RequestBody Map<String, Object> body) {
         return quotationService.respondToQuotation(id, body);
     }
 
@@ -108,7 +100,7 @@ public class SupplierLogisticsMarketplaceController {
     @PostMapping("/partnerships/{id}/terminate")
     @LogActivity("Terminate Supplier Logistics Partnership")
     public ResponseEntity<?> terminatePartnership(@PathVariable Long id,
-            @RequestBody(required = false) Map<String, Object> body) {
+                                                  @RequestBody(required = false) Map<String, Object> body) {
         return quotationService.terminateAsSupplier(id, body);
     }
 }

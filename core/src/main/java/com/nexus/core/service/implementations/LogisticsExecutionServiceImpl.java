@@ -1,32 +1,12 @@
 package com.nexus.core.service.implementations;
 
 import com.nexus.core.dto.TrackingEventDto;
-import com.nexus.core.model.entities.Driver;
-import com.nexus.core.model.enums.DriverStatus;
-import com.nexus.core.model.entities.CapacityForecast;
-import com.nexus.core.model.entities.FleetAsset;
-import com.nexus.core.model.enums.FleetAssetStatus;
-import com.nexus.core.model.enums.IncidentStatus;
-import com.nexus.core.model.enums.IncidentType;
-import com.nexus.core.model.entities.ProofOfDelivery;
-import com.nexus.core.model.entities.Shipment;
-import com.nexus.core.model.entities.ShipmentDocument;
-import com.nexus.core.model.enums.ShipmentDocumentType;
-import com.nexus.core.model.entities.ShipmentIncident;
-import com.nexus.core.model.enums.ShipmentStatus;
-import com.nexus.core.model.entities.TrackingEvent;
 import com.nexus.core.exception.ResourceNotFoundException;
+import com.nexus.core.model.entities.*;
+import com.nexus.core.model.enums.*;
 import com.nexus.core.payload.ProofOfDeliveryDto;
 import com.nexus.core.payload.ShipmentIncidentDto;
-import com.nexus.core.repository.DriverRepo;
-import com.nexus.core.repository.CapacityForecastRepo;
-import com.nexus.core.repository.FleetAssetRepo;
-import com.nexus.core.repository.PurchaseOrderRepo;
-import com.nexus.core.repository.ProofOfDeliveryRepo;
-import com.nexus.core.repository.ShipmentDocumentRepo;
-import com.nexus.core.repository.ShipmentIncidentRepo;
-import com.nexus.core.repository.ShipmentRepo;
-import com.nexus.core.repository.TrackingEventRepo;
+import com.nexus.core.repository.*;
 import com.nexus.core.security.OrganizationContextHolder;
 import com.nexus.core.service.interfaces.LogisticsExecutionService;
 import com.nexus.core.service.interfaces.ShipmentService;
@@ -234,9 +214,12 @@ public class LogisticsExecutionServiceImpl implements LogisticsExecutionService 
                 .orElseThrow(() -> new ResourceNotFoundException("Shipment", "shipmentId", shipmentId));
         if (route != null) {
             if (route.get("originLatitude") != null) shipment.setOriginLatitude(toDouble(route.get("originLatitude")));
-            if (route.get("originLongitude") != null) shipment.setOriginLongitude(toDouble(route.get("originLongitude")));
-            if (route.get("destinationLatitude") != null) shipment.setDestinationLatitude(toDouble(route.get("destinationLatitude")));
-            if (route.get("destinationLongitude") != null) shipment.setDestinationLongitude(toDouble(route.get("destinationLongitude")));
+            if (route.get("originLongitude") != null)
+                shipment.setOriginLongitude(toDouble(route.get("originLongitude")));
+            if (route.get("destinationLatitude") != null)
+                shipment.setDestinationLatitude(toDouble(route.get("destinationLatitude")));
+            if (route.get("destinationLongitude") != null)
+                shipment.setDestinationLongitude(toDouble(route.get("destinationLongitude")));
         }
         shipmentRepo.save(shipment);
         return getShipmentPosition(shipmentId);
@@ -470,7 +453,8 @@ public class LogisticsExecutionServiceImpl implements LogisticsExecutionService 
         IncidentType type = null;
         IncidentStatus st = null;
         try {
-            if (incidentType != null && !incidentType.isBlank()) type = IncidentType.valueOf(incidentType.toUpperCase());
+            if (incidentType != null && !incidentType.isBlank())
+                type = IncidentType.valueOf(incidentType.toUpperCase());
             if (status != null && !status.isBlank()) st = IncidentStatus.valueOf(status.toUpperCase());
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", "Invalid filter value"));

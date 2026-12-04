@@ -1,73 +1,73 @@
 package com.nexus.core.payload;
 
-import java.sql.Timestamp;
-
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
+import java.sql.Timestamp;
+
 @Data
 public class PartnershipDto {
-	// Primary key — clients need it to reference a specific partnership.
-	private Long partnershipId;
+    // Primary key — clients need it to reference a specific partnership.
+    private Long partnershipId;
 
-	@NotNull(message = "Primary organization is required")
-	private Long primaryOrg;
+    @NotNull(message = "Primary organization is required")
+    private Long primaryOrg;
 
-	@NotNull(message = "Secondary organization is required")
-	private Long secondaryOrg;
+    @NotNull(message = "Secondary organization is required")
+    private Long secondaryOrg;
 
-	// Display names (populated server-side; clients must not send them).
-	private String primaryOrgName;
+    // Display names (populated server-side; clients must not send them).
+    private String primaryOrgName;
 
-	private String secondaryOrgName;
+    private String secondaryOrgName;
 
-	private String partnershipTerm;
+    private String partnershipTerm;
 
-	private String partnershipType;
+    private String partnershipType;
 
-	// SHORT_TERM | LONG_TERM for supplier-logistics partnerships.
-	private String partnershipTermType;
+    // SHORT_TERM | LONG_TERM for supplier-logistics partnerships.
+    private String partnershipTermType;
 
-	// LONG_TERM settlement frequency: WEEKLY or MONTHLY.
-	private String paymentFrequency;
+    // LONG_TERM settlement frequency: WEEKLY or MONTHLY.
+    private String paymentFrequency;
 
-	private Timestamp validityStart;
+    private Timestamp validityStart;
 
-	private Timestamp validityEnd;
+    private Timestamp validityEnd;
 
-	private Long linkedCapacityForecastId;
+    private Long linkedCapacityForecastId;
 
-	private String desiredRoutesJson;
+    private String desiredRoutesJson;
 
-	private Double desiredCapacity;
+    private Double desiredCapacity;
 
-	private String desiredCapacityUnit;
+    private String desiredCapacityUnit;
 
-	private Double discountRate;
+    private Double discountRate;
 
-	private com.nexus.core.model.enums.PartnershipStatus status;
+    private com.nexus.core.model.enums.PartnershipStatus status;
 
-	private Timestamp startDate;
+    private Timestamp startDate;
 
-	private Timestamp endDate;
+    private Timestamp endDate;
 
-	private Timestamp revivedDate;
+    private Timestamp revivedDate;
 
-	// Partnership Agreement - DMS document reference
-	private Long agreementDocumentId;
+    // Partnership Agreement - DMS document reference
+    private Long agreementDocumentId;
 
-	// Partnership Invitation reference
-	private Long invitationId;
+    // Partnership Invitation reference
+    private Long invitationId;
 
-	// Audit trail
-	private Timestamp createdAt;
+    // Audit trail
+    private Timestamp createdAt;
 
-	private Timestamp updatedAt;
+    private Timestamp updatedAt;
 
-	private String createdBy;
+    private String createdBy;
 
-	private String updatedBy;
+    private String updatedBy;
 
-	// Version for optimistic locking
-	private Integer version;
+    // Version for optimistic locking
+    private Integer version;
 }

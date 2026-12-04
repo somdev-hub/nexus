@@ -6,7 +6,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
 import java.util.Optional;
+
 public interface ProofOfDeliveryRepo extends JpaRepository<ProofOfDelivery, Long> {
 
     @Query("SELECT p FROM ProofOfDelivery p WHERE p.podId = :id AND p.shipment.logisticsOrg.accountId = :orgId")

@@ -38,7 +38,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query(value = "SELECT u.* " +
             "FROM iam.t_users u " +
             "WHERE u.organization_id = :orgId", countQuery = "SELECT count(u.id) FROM iam.t_users u " +
-                    "WHERE u.organization_id = :orgId", nativeQuery = true)
+            "WHERE u.organization_id = :orgId", nativeQuery = true)
     Page<User> findByOrgId(Long orgId, Pageable pageable);
 
     Boolean existsByEmailAndOrganizationId(String name, Long orgId);

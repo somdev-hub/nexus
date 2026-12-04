@@ -1,8 +1,8 @@
 package com.nexus.core.service.implementations;
 
 import com.nexus.core.model.entities.PurchaseOrder;
-import com.nexus.core.model.enums.PurchaseOrderStatus;
 import com.nexus.core.model.entities.Shipment;
+import com.nexus.core.model.enums.PurchaseOrderStatus;
 import com.nexus.core.model.enums.ShipmentStatus;
 import com.nexus.core.payload.RetailerAnalyticsDto;
 import com.nexus.core.repository.*;
@@ -111,7 +111,8 @@ public class RetailerAnalyticsServiceImpl implements RetailerAnalyticsService {
         Map<String, BigDecimal> byCategory = allPos.stream()
                 .collect(Collectors.groupingBy(
                         po -> {
-                            if (po.getSupplier() != null && po.getSupplier().getCategory() != null) return po.getSupplier().getCategory();
+                            if (po.getSupplier() != null && po.getSupplier().getCategory() != null)
+                                return po.getSupplier().getCategory();
                             return "Uncategorized";
                         },
                         Collectors.reducing(BigDecimal.ZERO, po -> po.getTotalAmount() != null ? BigDecimal.valueOf(po.getTotalAmount()) : BigDecimal.ZERO, BigDecimal::add)
@@ -161,7 +162,8 @@ public class RetailerAnalyticsServiceImpl implements RetailerAnalyticsService {
 
         // Goods receipt / invoice if exists
         var grsOpt = goodsReceiptRepo.findByPurchaseOrderPurchaseOrderId(purchaseOrderId);
-        if (grsOpt.isPresent() && !grsOpt.get().isEmpty()) visibility.setGoodsReceiptNumber(grsOpt.get().get(0).getGrNumber());
+        if (grsOpt.isPresent() && !grsOpt.get().isEmpty())
+            visibility.setGoodsReceiptNumber(grsOpt.get().get(0).getGrNumber());
         var invsOpt = invoiceRepo.findByPurchaseOrderPurchaseOrderId(purchaseOrderId);
         if (invsOpt.isPresent() && !invsOpt.get().isEmpty()) {
             visibility.setInvoiceNumber(invsOpt.get().get(0).getInvoiceNumber());
@@ -206,9 +208,11 @@ public class RetailerAnalyticsServiceImpl implements RetailerAnalyticsService {
     private List<Map<String, Object>> buildBottlenecks(List<PurchaseOrder> pos, List<Shipment> shipments) {
         List<Map<String, Object>> alerts = new ArrayList<>();
         long pendingApproval = pos.stream().filter(po -> po.getStatus() == PurchaseOrderStatus.PENDING_APPROVAL).count();
-        if (pendingApproval > 5) alerts.add(Map.of("type", "APPROVAL_BACKLOG", "count", pendingApproval, "severity", "HIGH"));
+        if (pendingApproval > 5)
+            alerts.add(Map.of("type", "APPROVAL_BACKLOG", "count", pendingApproval, "severity", "HIGH"));
         long exceptionShipments = shipments.stream().filter(s -> s.getStatus() == ShipmentStatus.EXCEPTION).count();
-        if (exceptionShipments > 0) alerts.add(Map.of("type", "SHIPMENT_EXCEPTIONS", "count", exceptionShipments, "severity", "MEDIUM"));
+        if (exceptionShipments > 0)
+            alerts.add(Map.of("type", "SHIPMENT_EXCEPTIONS", "count", exceptionShipments, "severity", "MEDIUM"));
         long overdue = shipments.stream().filter(s -> s.getEstimatedArrival() != null && s.getEstimatedArrival().before(new java.sql.Timestamp(System.currentTimeMillis())) && s.getStatus() != ShipmentStatus.DELIVERED).count();
         if (overdue > 0) alerts.add(Map.of("type", "OVERDUE_SHIPMENTS", "count", overdue, "severity", "HIGH"));
         return alerts;
@@ -233,16 +237,20 @@ public class RetailerAnalyticsServiceImpl implements RetailerAnalyticsService {
         milestones.add(Map.of("stage", "PO_CREATED", "timestamp", po.getCreatedAt() != null ? po.getCreatedAt() : "", "status", po.getStatus() != null ? po.getStatus().name() : ""));
         if (shipment != null) {
             milestones.add(Map.of("stage", "SHIPMENT", "timestamp", shipment.getCreatedAt() != null ? shipment.getCreatedAt() : "", "status", shipment.getStatus() != null ? shipment.getStatus().name() : ""));
-            if (shipment.getActualDeparture() != null) milestones.add(Map.of("stage", "DEPARTED", "timestamp", shipment.getActualDeparture()));
-            if (shipment.getActualArrival() != null) milestones.add(Map.of("stage", "DELIVERED", "timestamp", shipment.getActualArrival()));
+            if (shipment.getActualDeparture() != null)
+                milestones.add(Map.of("stage", "DEPARTED", "timestamp", shipment.getActualDeparture()));
+            if (shipment.getActualArrival() != null)
+                milestones.add(Map.of("stage", "DELIVERED", "timestamp", shipment.getActualArrival()));
         }
         return milestones;
     }
 
     private List<Map<String, Object>> buildBottlenecksForPo(PurchaseOrder po, Shipment shipment) {
         List<Map<String, Object>> b = new ArrayList<>();
-        if (po.getStatus() == PurchaseOrderStatus.PENDING_APPROVAL) b.add(Map.of("stage", "PO_APPROVAL", "delay", "Pending approval"));
-        if (shipment != null && shipment.getStatus() == ShipmentStatus.EXCEPTION) b.add(Map.of("stage", "SHIPMENT", "delay", "Exception"));
+        if (po.getStatus() == PurchaseOrderStatus.PENDING_APPROVAL)
+            b.add(Map.of("stage", "PO_APPROVAL", "delay", "Pending approval"));
+        if (shipment != null && shipment.getStatus() == ShipmentStatus.EXCEPTION)
+            b.add(Map.of("stage", "SHIPMENT", "delay", "Exception"));
         if (shipment != null && shipment.getEstimatedArrival() != null && shipment.getEstimatedArrival().before(new java.sql.Timestamp(System.currentTimeMillis())) && shipment.getStatus() != ShipmentStatus.DELIVERED) {
             b.add(Map.of("stage", "DELIVERY", "delay", "Overdue"));
         }

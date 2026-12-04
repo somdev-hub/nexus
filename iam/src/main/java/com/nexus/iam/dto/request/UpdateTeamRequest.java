@@ -6,12 +6,12 @@ import lombok.Data;
 @Data
 public class UpdateTeamRequest {
 
-  @NotBlank(message = "Team name is required")
-  private String teamName;
+    @NotBlank(message = "Team name is required")
+    private String teamName;
 
-  private String description;
+    private String description;
 
-  private Long teamLeadId;
+    private Long teamLeadId;
 
-  private Long parentTeamId;
+    private Long parentTeamId;
 }

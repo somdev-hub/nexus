@@ -13,88 +13,88 @@ import java.util.Map;
 
 @Service
 public interface OrganizationService {
-  OrganizationDto createOrganization(OrganizationDto organizationDto, Long member);
+    OrganizationDto createOrganization(OrganizationDto organizationDto, Long member);
 
-  OrganizationFetchDto getOrganizationById(Long id);
+    OrganizationFetchDto getOrganizationById(Long id);
 
-  List<Organization> getAllOrganizations();
+    List<Organization> getAllOrganizations();
 
-  List<OrganizationDirectoryDto> getOrganizationDirectory(OrgType orgType, String search);
+    List<OrganizationDirectoryDto> getOrganizationDirectory(OrgType orgType, String search);
 
-  OrganizationDto updateOrganization(Long id, OrganizationDto organizationDto);
+    OrganizationDto updateOrganization(Long id, OrganizationDto organizationDto);
 
-  void deleteOrganization(Long id);
+    void deleteOrganization(Long id);
 
-  OrganizationDto getOrganizationByName(String orgName);
+    OrganizationDto getOrganizationByName(String orgName);
 
-  void assignMemberToOrganization(Long orgId, Long memberId);
+    void assignMemberToOrganization(Long orgId, Long memberId);
 
-  void removeMemberFromOrganization(Long orgId, Long memberId);
+    void removeMemberFromOrganization(Long orgId, Long memberId);
 
-  Map<String, Object> getUserOrganizationDetails(Long userId);
+    Map<String, Object> getUserOrganizationDetails(Long userId);
 
-  ResponseEntity<?> getEmployeeInsights(Long orgId);
+    ResponseEntity<?> getEmployeeInsights(Long orgId);
 
-  ResponseEntity<?> getEmployeeDirectory(Long orgId, Integer pageNo, Integer pageOffset);
+    ResponseEntity<?> getEmployeeDirectory(Long orgId, Integer pageNo, Integer pageOffset);
 
-  ResponseEntity<?> getEmployeeDetails(Long userId);
+    ResponseEntity<?> getEmployeeDetails(Long userId);
 
-  ResponseEntity<?> getEmployeesAttendance(
-      Long orgId, Long deptId, String date, Integer pageNo, Integer pageOffset, String authHeader);
+    ResponseEntity<?> getEmployeesAttendance(
+            Long orgId, Long deptId, String date, Integer pageNo, Integer pageOffset, String authHeader);
 
-  ResponseEntity<?> toggleAttendance(Long userId, String authHeader);
+    ResponseEntity<?> toggleAttendance(Long userId, String authHeader);
 
-  ResponseEntity<?> getOrganizationDetailsById(Long id);
+    ResponseEntity<?> getOrganizationDetailsById(Long id);
 
-  ResponseEntity<?> getPayrollEmployees(
-      Long orgId, Long deptId, String role, Integer pageNo, Integer pageOffset, String token);
+    ResponseEntity<?> getPayrollEmployees(
+            Long orgId, Long deptId, String role, Integer pageNo, Integer pageOffset, String token);
 
-  ResponseEntity<?> getEmployeeThisMonthAttendance(Long id, String token);
+    ResponseEntity<?> getEmployeeThisMonthAttendance(Long id, String token);
 
-  ResponseEntity<?> getProcessedPayrolls(
-      Long orgId, Integer month, Integer year, Integer pageNo, Integer pageOffset, String token);
+    ResponseEntity<?> getProcessedPayrolls(
+            Long orgId, Integer month, Integer year, Integer pageNo, Integer pageOffset, String token);
 
-  ResponseEntity<?> getPayrollGraphs(Long orgId, String month, Integer year);
+    ResponseEntity<?> getPayrollGraphs(Long orgId, String month, Integer year);
 
-  ResponseEntity<?> getPayrollInsights(Long orgId, String month, Integer year);
+    ResponseEntity<?> getPayrollInsights(Long orgId, String month, Integer year);
 
-  ResponseEntity<?> createHrRequest(String requestBody, String token);
+    ResponseEntity<?> createHrRequest(String requestBody, String token);
 
-  ResponseEntity<?> getManyHrRequests(
-      Long orgId, String requestType, String status, Integer page, Integer offset, String token);
+    ResponseEntity<?> getManyHrRequests(
+            Long orgId, String requestType, String status, Integer page, Integer offset, String token);
 
-  ResponseEntity<?> takeActionOnHrRequest(
-      Long requestId, String action, String resolutionRemarks, String token);
+    ResponseEntity<?> takeActionOnHrRequest(
+            Long requestId, String action, String resolutionRemarks, String token);
 
-  ResponseEntity<?> getClosedHrRequests(Long orgId, Integer page, Integer offset, String token);
+    ResponseEntity<?> getClosedHrRequests(Long orgId, Integer page, Integer offset, String token);
 
-  ResponseEntity<?> getHrRequestInsights(Long orgId);
+    ResponseEntity<?> getHrRequestInsights(Long orgId);
 
-  ResponseEntity<?> getTimeManagementQuickUpdate(Long empId);
+    ResponseEntity<?> getTimeManagementQuickUpdate(Long empId);
 
-  ResponseEntity<?> getHeroAnalytics(Long orgId);
+    ResponseEntity<?> getHeroAnalytics(Long orgId);
 
-  ResponseEntity<?> getTodayAppliedHrRequests(
-      Long orgId, String status, Integer page, Integer offset, String empName);
+    ResponseEntity<?> getTodayAppliedHrRequests(
+            Long orgId, String status, Integer page, Integer offset, String empName);
 
-  ResponseEntity<?> createEventOnboardingTemplate(String requestBody, String token);
+    ResponseEntity<?> createEventOnboardingTemplate(String requestBody, String token);
 
-  ResponseEntity<?> updateEventOnboardingTemplate(
-      String requestBody, Boolean templateUpdate, String token);
+    ResponseEntity<?> updateEventOnboardingTemplate(
+            String requestBody, Boolean templateUpdate, String token);
 
-  ResponseEntity<?> addEventOnboardingTemplateParams(String requestBody, String token);
+    ResponseEntity<?> addEventOnboardingTemplateParams(String requestBody, String token);
 
-  ResponseEntity<?> updateEventOnboardingTemplateParams(String requestBody, String token);
+    ResponseEntity<?> updateEventOnboardingTemplateParams(String requestBody, String token);
 
-  ResponseEntity<?> getEventOnboardingTemplates(Long orgId);
+    ResponseEntity<?> getEventOnboardingTemplates(Long orgId);
 
-  ResponseEntity<?> getEventOnboardingTemplateDetails(Long eventTemplateId);
+    ResponseEntity<?> getEventOnboardingTemplateDetails(Long eventTemplateId);
 
-  ResponseEntity<?> getEventOnboardingTemplateDetailsByName(Long orgId, String templateName);
+    ResponseEntity<?> getEventOnboardingTemplateDetailsByName(Long orgId, String templateName);
 
-  ResponseEntity<?> triggerEventOnboardingMail(String payload);
+    ResponseEntity<?> triggerEventOnboardingMail(String payload);
 
-  ResponseEntity<?> getEventOnboardingHits(String templateName, Long orgId);
+    ResponseEntity<?> getEventOnboardingHits(String templateName, Long orgId);
 
-  ResponseEntity<?> getEventStatusBreakdown(String templateName, Long orgId);
+    ResponseEntity<?> getEventStatusBreakdown(String templateName, Long orgId);
 }

@@ -1,11 +1,11 @@
 package com.nexus.core.service.implementations;
 
+import com.nexus.core.exception.ResourceNotFoundException;
 import com.nexus.core.model.entities.Account;
 import com.nexus.core.model.entities.DeliveryAppointment;
-import com.nexus.core.model.enums.DeliveryAppointmentStatus;
 import com.nexus.core.model.entities.Shipment;
 import com.nexus.core.model.entities.Warehouse;
-import com.nexus.core.exception.ResourceNotFoundException;
+import com.nexus.core.model.enums.DeliveryAppointmentStatus;
 import com.nexus.core.payload.DeliveryAppointmentDto;
 import com.nexus.core.repository.AccountRepository;
 import com.nexus.core.repository.DeliveryAppointmentRepo;
@@ -96,8 +96,11 @@ public class DeliveryAppointmentServiceImpl implements DeliveryAppointmentServic
         Long orgId = OrganizationContextHolder.requireOrganizationId();
         DeliveryAppointmentStatus st = null;
         if (status != null && !status.isBlank()) {
-            try { st = DeliveryAppointmentStatus.valueOf(status.toUpperCase()); }
-            catch (IllegalArgumentException e) { return ResponseEntity.badRequest().body(Map.of("error", "Invalid status: " + status)); }
+            try {
+                st = DeliveryAppointmentStatus.valueOf(status.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Invalid status: " + status));
+            }
         }
         Page<DeliveryAppointment> page = appointmentRepo.findByOrgWithFilters(orgId, st, warehouseId, shipmentId, fromDate, toDate, pageable);
         return ResponseEntity.ok(page.map(this::mapToDto));
@@ -122,7 +125,8 @@ public class DeliveryAppointmentServiceImpl implements DeliveryAppointmentServic
         if (dto.getWarehouseId() != null && !dto.getWarehouseId().equals(ap.getWarehouse().getWarehouseId())) {
             Warehouse wh = warehouseRepo.findById(dto.getWarehouseId())
                     .orElseThrow(() -> new ResourceNotFoundException("Warehouse", "warehouseId", dto.getWarehouseId()));
-            if (!wh.getOrg().equals(orgId)) return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "Warehouse not in org"));
+            if (!wh.getOrg().equals(orgId))
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "Warehouse not in org"));
             ap.setWarehouse(wh);
         }
         DeliveryAppointment saved = appointmentRepo.save(ap);
@@ -136,15 +140,20 @@ public class DeliveryAppointmentServiceImpl implements DeliveryAppointmentServic
         DeliveryAppointment ap = appointmentRepo.findByAppointmentIdAndRetailerOrgAccountId(id, orgId)
                 .orElseThrow(() -> new ResourceNotFoundException("DeliveryAppointment", "appointmentId", id));
         DeliveryAppointmentStatus target;
-        try { target = DeliveryAppointmentStatus.valueOf(newStatus.toUpperCase()); }
-        catch (IllegalArgumentException e) { return ResponseEntity.badRequest().body(Map.of("error", "Invalid status: " + newStatus)); }
+        try {
+            target = DeliveryAppointmentStatus.valueOf(newStatus.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Invalid status: " + newStatus));
+        }
         if (!ALLOWED.getOrDefault(ap.getStatus(), Set.of()).contains(target)) {
             return ResponseEntity.badRequest().body(Map.of("error", "Transition not allowed: " + ap.getStatus() + " -> " + target));
         }
         ap.setStatus(target);
         if (params != null) {
-            if (params.get("actualArrival") != null) ap.setActualArrival(Timestamp.valueOf(params.get("actualArrival").toString()));
-            if (params.get("actualDeparture") != null) ap.setActualDeparture(Timestamp.valueOf(params.get("actualDeparture").toString()));
+            if (params.get("actualArrival") != null)
+                ap.setActualArrival(Timestamp.valueOf(params.get("actualArrival").toString()));
+            if (params.get("actualDeparture") != null)
+                ap.setActualDeparture(Timestamp.valueOf(params.get("actualDeparture").toString()));
         }
         DeliveryAppointment saved = appointmentRepo.save(ap);
         return ResponseEntity.ok(mapToDto(saved));

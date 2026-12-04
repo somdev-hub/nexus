@@ -1,7 +1,5 @@
 package com.nexus.core.model.entities;
 
-import java.sql.Timestamp;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.MappedSuperclass;
 import jakarta.persistence.PrePersist;
@@ -10,30 +8,32 @@ import lombok.Data;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import java.sql.Timestamp;
+
 @Data
 @MappedSuperclass
 public abstract class BaseEntity {
 
-	@CreationTimestamp
-	@Column(name = "created_at", nullable = false, updatable = false)
-	private Timestamp createdAt;
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Timestamp createdAt;
 
-	@UpdateTimestamp
-	@Column(name = "updated_at", nullable = false)
-	private Timestamp updatedAt;
+    @UpdateTimestamp
+    @Column(name = "updated_at", nullable = false)
+    private Timestamp updatedAt;
 
-	@Column(name = "is_active", nullable = false)
-	private Boolean isActive = true;
+    @Column(name = "is_active", nullable = false)
+    private Boolean isActive = true;
 
-	@PrePersist
-	protected void onCreate() {
-		if (isActive == null) {
-			isActive = true;
-		}
-	}
+    @PrePersist
+    protected void onCreate() {
+        if (isActive == null) {
+            isActive = true;
+        }
+    }
 
-	@PreUpdate
-	protected void onUpdate() {
-		// updatedAt is automatically handled by @UpdateTimestamp
-	}
+    @PreUpdate
+    protected void onUpdate() {
+        // updatedAt is automatically handled by @UpdateTimestamp
+    }
 }

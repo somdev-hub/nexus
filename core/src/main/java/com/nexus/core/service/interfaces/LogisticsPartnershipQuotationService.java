@@ -1,11 +1,10 @@
 package com.nexus.core.service.interfaces;
 
-import java.util.Map;
-
+import com.nexus.core.payload.LogisticsPartnershipQuotationDto;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 
-import com.nexus.core.payload.LogisticsPartnershipQuotationDto;
+import java.util.Map;
 
 public interface LogisticsPartnershipQuotationService {
 
@@ -14,6 +13,7 @@ public interface LogisticsPartnershipQuotationService {
 
     // Either side: own quotations / one quotation.
     ResponseEntity<?> getMyQuotations(String status, Pageable pageable);
+
     ResponseEntity<?> getQuotation(Long id);
 
     // Supplier: accept / reject a submitted quotation.
@@ -31,5 +31,6 @@ public interface LogisticsPartnershipQuotationService {
 
     // Terminate from either side, with shipment side-effects.
     ResponseEntity<?> terminateAsSupplier(Long partnershipId, Map<String, Object> body);
+
     ResponseEntity<?> terminateAsLogistics(Long partnershipId, Map<String, Object> body);
 }

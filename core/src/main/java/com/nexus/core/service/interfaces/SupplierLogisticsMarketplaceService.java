@@ -1,11 +1,10 @@
 package com.nexus.core.service.interfaces;
 
-import java.util.Map;
-
+import com.nexus.core.payload.PartnershipInvitationDto;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 
-import com.nexus.core.payload.PartnershipInvitationDto;
+import java.util.Map;
 
 public interface SupplierLogisticsMarketplaceService {
 

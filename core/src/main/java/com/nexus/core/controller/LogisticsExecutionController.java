@@ -9,14 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
@@ -30,15 +23,15 @@ public class LogisticsExecutionController {
     @PutMapping("/shipments/{shipmentId}/assign")
     @LogActivity("Assign Logistics Booking")
     public ResponseEntity<?> assignBooking(@PathVariable Long shipmentId,
-            @RequestBody(required = false) Map<String, Object> assignment) {
+                                           @RequestBody(required = false) Map<String, Object> assignment) {
         return executionService.assignBooking(shipmentId, assignment);
     }
 
     @PutMapping("/shipments/{shipmentId}/status")
     @LogActivity("Transition Logistics Shipment Status")
     public ResponseEntity<?> transitionShipmentStatus(@PathVariable Long shipmentId,
-            @RequestParam String newStatus,
-            @RequestBody(required = false) Map<String, Object> params) {
+                                                      @RequestParam String newStatus,
+                                                      @RequestBody(required = false) Map<String, Object> params) {
         return executionService.transitionShipmentStatus(shipmentId, newStatus, params);
     }
 
@@ -51,7 +44,7 @@ public class LogisticsExecutionController {
     @PutMapping("/shipments/{shipmentId}/route")
     @LogActivity("Update Shipment Route Coordinates")
     public ResponseEntity<?> updateShipmentRoute(@PathVariable Long shipmentId,
-            @RequestBody(required = false) Map<String, Object> route) {
+                                                 @RequestBody(required = false) Map<String, Object> route) {
         return executionService.updateShipmentRoute(shipmentId, route);
     }
 
@@ -119,8 +112,8 @@ public class LogisticsExecutionController {
     @PutMapping("/incidents/{id}/status")
     @LogActivity("Transition Shipment Incident Status")
     public ResponseEntity<?> transitionIncidentStatus(@PathVariable Long id,
-            @RequestParam String newStatus,
-            @RequestBody(required = false) Map<String, Object> params) {
+                                                      @RequestParam String newStatus,
+                                                      @RequestBody(required = false) Map<String, Object> params) {
         return executionService.transitionIncidentStatus(id, newStatus, params);
     }
 }

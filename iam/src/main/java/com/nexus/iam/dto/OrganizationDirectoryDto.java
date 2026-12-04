@@ -9,15 +9,15 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class OrganizationDirectoryDto {
-  private Long id;
+    private Long id;
 
-  private String orgName;
+    private String orgName;
 
-  private OrgType orgType;
+    private OrgType orgType;
 
-  private String city;
+    private String city;
 
-  private String country;
+    private String country;
 
-  private Double trustScore;
+    private Double trustScore;
 }

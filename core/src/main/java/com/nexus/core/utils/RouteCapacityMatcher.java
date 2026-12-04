@@ -1,8 +1,8 @@
 package com.nexus.core.utils;
 
-import java.util.List;
-
 import com.nexus.core.model.entities.CapacityForecast;
+
+import java.util.List;
 
 /**
  * Shared tolerant lane matching between shipment addresses and route
@@ -32,7 +32,7 @@ public final class RouteCapacityMatcher {
      * transport mode, or {@code null} when none matches.
      */
     public static CapacityForecast matchWithMode(List<CapacityForecast> candidates, String pickup,
-            String delivery) {
+                                                 String delivery) {
         if (candidates == null) return null;
         for (CapacityForecast c : candidates) {
             if (c.getTransportMode() == null) continue;

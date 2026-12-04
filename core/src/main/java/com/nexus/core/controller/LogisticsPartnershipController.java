@@ -1,24 +1,16 @@
 package com.nexus.core.controller;
 
-import java.util.Map;
-
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.web.PageableDefault;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
 import com.nexus.core.annotation.LogActivity;
 import com.nexus.core.payload.LogisticsPartnershipQuotationDto;
 import com.nexus.core.service.interfaces.LogisticsPartnershipQuotationService;
-
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/core/logistics/partnerships")
@@ -50,7 +42,7 @@ public class LogisticsPartnershipController {
     @GetMapping("/{id}/routes")
     @LogActivity("Get Partnership Private Routes")
     public ResponseEntity<?> getPartnershipRoutes(@PathVariable Long id,
-            @PageableDefault(size = 50) Pageable pageable) {
+                                                  @PageableDefault(size = 50) Pageable pageable) {
         return quotationService.getPartnershipRoutes(id, pageable);
     }
 
@@ -63,7 +55,7 @@ public class LogisticsPartnershipController {
     @PostMapping("/{id}/terminate")
     @LogActivity("Terminate Logistics Partnership")
     public ResponseEntity<?> terminatePartnership(@PathVariable Long id,
-            @RequestBody(required = false) Map<String, Object> body) {
+                                                  @RequestBody(required = false) Map<String, Object> body) {
         return quotationService.terminateAsLogistics(id, body);
     }
 }

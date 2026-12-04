@@ -6,8 +6,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.admin.AdminClientConfig;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
+import org.apache.kafka.clients.producer.ProducerConfig;
+import org.apache.kafka.common.config.SaslConfigs;
+import org.apache.kafka.common.security.auth.SecurityProtocol;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -25,11 +29,12 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Production-Ready Kafka Configuration
+ * Production-Ready Kafka Configuration with SASL/SSL Security
  * <p>
  * This configuration provides:
  * - High availability and fault tolerance
  * - Exactly-once semantics
+ * - SASL/SSL authentication and encryption
  * - Error handling and retry logic
  * - Performance optimization
  * - Monitoring capabilities
@@ -42,17 +47,84 @@ public class KafkaConfig {
 
     private final WebConstants webConstants;
 
-    /**
-     * The shared error handler. Injected optionally so that the container
-     * factories still work if it is absent, and so that the dependency runs
-     * KafkaConfig -> CommonErrorHandler -> KafkaTemplate -> KafkaProducerConfig
-     * without a cycle.
-     */
+    /** SASL/SSL Security Configuration */
+    @Value("${spring.kafka.security.protocol:SASL_SSL}")
+    private String securityProtocol;
+
+    @Value("${spring.kafka.sasl.mechanism:SCRAM-SHA-512}")
+    private String saslMechanism;
+
+    @Value("${spring.kafka.sasl.jaas.config:}")
+    private String saslJaasConfig;
+
+    @Value("${spring.kafka.ssl.truststore.location:}")
+    private String sslTruststoreLocation;
+
+    @Value("${spring.kafka.ssl.truststore.password:}")
+    private String sslTruststorePassword;
+
+    @Value("${spring.kafka.ssl.keystore.location:}")
+    private String sslKeystoreLocation;
+
+    @Value("${spring.kafka.ssl.keystore.password:}")
+    private String sslKeystorePassword;
+
+    @Value("${spring.kafka.ssl.key.password:}")
+    private String sslKeyPassword;
+
+    @Value("${keycloak.jwt.connection-timeout:15000}")
+    private int connectionTimeout;
+
+    @Value("${keycloak.jwt.read-timeout:60000}")
+    private int readTimeout;
+
+    /** The shared error handler. */
     private final ObjectProvider<CommonErrorHandler> commonErrorHandler;
 
     /**
-     * Kafka Admin Configuration
-     * Only created if kafka.topic.auto-create is enabled (default: false)
+     * Builds common SASL/SSL security configuration map.
+     */
+    private Map<String, Object> buildSecurityConfig() {
+        Map<String, Object> configs = new HashMap<>();
+
+        // Security Protocol
+        configs.put("security.protocol", securityProtocol);
+        configs.put("sasl.mechanism", saslMechanism);
+
+        // JAAS Configuration for SASL
+        if (saslJaasConfig != null && !saslJaasConfig.isBlank()) {
+            configs.put("sasl.jaas.config", saslJaasConfig);
+        }
+
+        // SSL Configuration
+        if (SecurityProtocol.SSL.name().equals(securityProtocol) ||
+            SecurityProtocol.SASL_SSL.name().equals(securityProtocol)) {
+
+            if (sslTruststoreLocation != null && !sslTruststoreLocation.isBlank()) {
+                configs.put("ssl.truststore.location", sslTruststoreLocation);
+            }
+            if (sslTruststorePassword != null && !sslTruststorePassword.isBlank()) {
+                configs.put("ssl.truststore.password", sslTruststorePassword);
+            }
+            if (sslKeystoreLocation != null && !sslKeystoreLocation.isBlank()) {
+                configs.put("ssl.keystore.location", sslKeystoreLocation);
+            }
+            if (sslKeystorePassword != null && !sslKeystorePassword.isBlank()) {
+                configs.put("ssl.keystore.password", sslKeystorePassword);
+            }
+            if (sslKeyPassword != null && !sslKeyPassword.isBlank()) {
+                configs.put("ssl.key.password", sslKeyPassword);
+            }
+
+            // SSL Endpoint verification
+            configs.put("ssl.endpoint.identification.algorithm", "https");
+        }
+
+        return configs;
+    }
+
+    /**
+     * Kafka Admin Configuration with Security
      */
     @Bean
     @ConditionalOnProperty(name = "kafka.topic.auto-create", havingValue = "true", matchIfMissing = false)
@@ -60,7 +132,10 @@ public class KafkaConfig {
         Map<String, Object> configs = new HashMap<>();
         configs.put(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, webConstants.getBootstrapServers());
 
-        // Add timeout configuration to prevent hanging
+        // Add security config
+        configs.putAll(buildSecurityConfig());
+
+        // Timeout configuration
         configs.put(AdminClientConfig.REQUEST_TIMEOUT_MS_CONFIG, 30000);
         configs.put(AdminClientConfig.CONNECTIONS_MAX_IDLE_MS_CONFIG, 540000);
         configs.put(AdminClientConfig.RECONNECT_BACKOFF_MS_CONFIG, 100);
@@ -72,8 +147,7 @@ public class KafkaConfig {
     }
 
     /**
-     * Consumer Factory Configuration
-     * Configures reliable consumer with manual commit and batch processing
+     * Consumer Factory Configuration with Security
      */
     @Bean
     public ConsumerFactory<String, String> consumerFactory() {
@@ -83,28 +157,28 @@ public class KafkaConfig {
         configProps.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, webConstants.getBootstrapServers());
         configProps.put(ConsumerConfig.GROUP_ID_CONFIG, webConstants.getConsumerGroupId());
 
-        // Deserialization - Use StringDeserializer for both key and value
+        // Security
+        configProps.putAll(buildSecurityConfig());
+
+        // Deserialization
         configProps.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
         configProps.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
 
-        // Offset Management - Start from earliest unread message
+        // Offset Management
         configProps.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
-
-        // Auto-commit configuration - MUST be false when using MANUAL_IMMEDIATE ack
-        // mode
         configProps.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
 
-        // Session timeout configuration
+        // Session timeout
         configProps.put(ConsumerConfig.SESSION_TIMEOUT_MS_CONFIG, 30000);
         configProps.put(ConsumerConfig.HEARTBEAT_INTERVAL_MS_CONFIG, 10000);
 
-        // Fetch configuration for performance
+        // Fetch configuration
         configProps.put(ConsumerConfig.FETCH_MIN_BYTES_CONFIG, 1024);
         configProps.put(ConsumerConfig.FETCH_MAX_WAIT_MS_CONFIG, 5000);
         configProps.put(ConsumerConfig.MAX_POLL_RECORDS_CONFIG, 500);
         configProps.put(ConsumerConfig.MAX_POLL_INTERVAL_MS_CONFIG, 300000);
 
-        // Isolation level for reading only committed messages
+        // Isolation level
         configProps.put(ConsumerConfig.ISOLATION_LEVEL_CONFIG, "read_committed");
 
         return new DefaultKafkaConsumerFactory<>(configProps);
@@ -163,6 +237,9 @@ public class KafkaConfig {
 
         // Poll timeout
         factory.getContainerProperties().setPollTimeout(5000);
+
+        // Monitor interval
+        factory.getContainerProperties().setMonitorInterval(30);
 
         return factory;
     }

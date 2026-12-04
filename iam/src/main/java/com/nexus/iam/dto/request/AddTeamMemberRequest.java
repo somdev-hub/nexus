@@ -9,14 +9,14 @@ import lombok.Data;
 @Data
 public class AddTeamMemberRequest {
 
-  @NotNull(message = "User ID is required")
-  private Long userId;
+    @NotNull(message = "User ID is required")
+    private Long userId;
 
-  private Long managerId;
+    private Long managerId;
 
-  @NotBlank(message = "Team position is required")
-  private String teamPosition;
+    @NotBlank(message = "Team position is required")
+    private String teamPosition;
 
-  @NotNull(message = "Role is required")
-  private TeamRole role;
+    @NotNull(message = "Role is required")
+    private TeamRole role;
 }

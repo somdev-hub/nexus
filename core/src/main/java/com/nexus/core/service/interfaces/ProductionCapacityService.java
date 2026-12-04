@@ -1,9 +1,8 @@
 package com.nexus.core.service.interfaces;
 
+import com.nexus.core.payload.ProductionCapacityDto;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
-
-import com.nexus.core.payload.ProductionCapacityDto;
 
 public interface ProductionCapacityService {
 
@@ -25,5 +24,5 @@ public interface ProductionCapacityService {
      * requested window, compared against the requested quantity.
      */
     ResponseEntity<?> checkAvailability(Long catalogId, Long variantId, Double quantity,
-            java.sql.Date periodStart, java.sql.Date periodEnd);
+                                        java.sql.Date periodStart, java.sql.Date periodEnd);
 }

@@ -1,9 +1,9 @@
 package com.nexus.core.service.implementations;
 
+import com.nexus.core.exception.ResourceNotFoundException;
 import com.nexus.core.model.entities.Account;
 import com.nexus.core.model.entities.CollaborativeForecast;
 import com.nexus.core.model.entities.SupplierCatalog;
-import com.nexus.core.exception.ResourceNotFoundException;
 import com.nexus.core.payload.CollaborativeForecastDto;
 import com.nexus.core.repository.AccountRepository;
 import com.nexus.core.repository.CollaborativeForecastRepo;
@@ -82,8 +82,11 @@ public class CollaborativeForecastServiceImpl implements CollaborativeForecastSe
         Long orgId = OrganizationContextHolder.requireOrganizationId();
         CollaborativeForecast.ForecastStatus st = null;
         if (status != null && !status.isBlank()) {
-            try { st = CollaborativeForecast.ForecastStatus.valueOf(status.toUpperCase()); }
-            catch (IllegalArgumentException e) { return ResponseEntity.badRequest().body(Map.of("error", "Invalid status: " + status)); }
+            try {
+                st = CollaborativeForecast.ForecastStatus.valueOf(status.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Invalid status: " + status));
+            }
         }
         Page<CollaborativeForecast> page = forecastRepo.findByOrgWithFilters(orgId, retailerOrgId, catalogId, st, periodStart, periodEnd, pageable);
         Page<CollaborativeForecastDto> dtoPage = page.map(this::mapToDto);
@@ -115,8 +118,11 @@ public class CollaborativeForecastServiceImpl implements CollaborativeForecastSe
         CollaborativeForecast f = forecastRepo.findByForecastIdAndSupplierOrgAccountId(id, orgId)
                 .orElseThrow(() -> new ResourceNotFoundException("CollaborativeForecast", "forecastId", id));
         CollaborativeForecast.ForecastStatus target;
-        try { target = CollaborativeForecast.ForecastStatus.valueOf(newStatus.toUpperCase()); }
-        catch (IllegalArgumentException e) { return ResponseEntity.badRequest().body(Map.of("error", "Invalid status: " + newStatus)); }
+        try {
+            target = CollaborativeForecast.ForecastStatus.valueOf(newStatus.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Invalid status: " + newStatus));
+        }
         if (!ALLOWED.getOrDefault(f.getStatus(), Set.of()).contains(target)) {
             return ResponseEntity.badRequest().body(Map.of("error", "Transition not allowed: " + f.getStatus() + " -> " + target));
         }

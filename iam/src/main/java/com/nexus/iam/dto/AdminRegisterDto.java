@@ -7,17 +7,17 @@ import java.sql.Date;
 
 @Data
 public class AdminRegisterDto {
-  private String firstName;
-  private String lastName;
-  private String phone;
-  private String email;
-  private String address;
-  private String city;
-  private String state;
-  private String country;
-  private String pincode;
-  private Gender gender;
-  private Integer age;
-  private Date dateOfBirth;
-  private String password;
+    private String firstName;
+    private String lastName;
+    private String phone;
+    private String email;
+    private String address;
+    private String city;
+    private String state;
+    private String country;
+    private String pincode;
+    private Gender gender;
+    private Integer age;
+    private Date dateOfBirth;
+    private String password;
 }

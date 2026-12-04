@@ -1,9 +1,9 @@
 package com.nexus.iam.dto;
 
-import java.util.List;
-
 import lombok.AllArgsConstructor;
 import lombok.Data;
+
+import java.util.List;
 
 /**
  * Result of a forgot-password OTP request. When several accounts share the provided personal email,
@@ -13,14 +13,14 @@ import lombok.Data;
 @Data
 @AllArgsConstructor
 public class OtpRequestResult {
-  private boolean requiresSelection;
-  private List<PasswordResetCandidateDto> candidates;
+    private boolean requiresSelection;
+    private List<PasswordResetCandidateDto> candidates;
 
-  public static OtpRequestResult otpSent() {
-    return new OtpRequestResult(false, List.of());
-  }
+    public static OtpRequestResult otpSent() {
+        return new OtpRequestResult(false, List.of());
+    }
 
-  public static OtpRequestResult selectionRequired(List<PasswordResetCandidateDto> candidates) {
-    return new OtpRequestResult(true, candidates);
-  }
+    public static OtpRequestResult selectionRequired(List<PasswordResetCandidateDto> candidates) {
+        return new OtpRequestResult(true, candidates);
+    }
 }

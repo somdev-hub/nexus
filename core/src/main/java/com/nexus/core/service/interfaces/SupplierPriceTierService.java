@@ -1,9 +1,8 @@
 package com.nexus.core.service.interfaces;
 
+import com.nexus.core.payload.SupplierPriceTierDto;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
-
-import com.nexus.core.payload.SupplierPriceTierDto;
 
 import java.sql.Date;
 

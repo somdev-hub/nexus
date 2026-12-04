@@ -10,15 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
@@ -60,8 +52,8 @@ public class FleetController {
     @PutMapping("/assets/{id}/status")
     @LogActivity("Transition Fleet Asset Status")
     public ResponseEntity<?> transitionAssetStatus(@PathVariable Long id,
-            @RequestParam String newStatus,
-            @RequestBody(required = false) Map<String, Object> params) {
+                                                   @RequestParam String newStatus,
+                                                   @RequestBody(required = false) Map<String, Object> params) {
         return fleetService.transitionAssetStatus(id, newStatus, params);
     }
 
@@ -80,10 +72,10 @@ public class FleetController {
     @GetMapping("/assets/{id}/shipments")
     @LogActivity("Get Asset Shipment History")
     public ResponseEntity<?> getAssetShipments(@PathVariable Long id,
-            @RequestParam(required = false) String status,
-            @RequestParam(required = false) String from,
-            @RequestParam(required = false) String to,
-            @PageableDefault(size = 20) Pageable pageable) {
+                                               @RequestParam(required = false) String status,
+                                               @RequestParam(required = false) String from,
+                                               @RequestParam(required = false) String to,
+                                               @PageableDefault(size = 20) Pageable pageable) {
         return fleetService.getAssetShipments(id, status, from, to, pageable);
     }
 
@@ -129,8 +121,8 @@ public class FleetController {
     @PutMapping("/drivers/{id}/status")
     @LogActivity("Transition Driver Status")
     public ResponseEntity<?> transitionDriverStatus(@PathVariable Long id,
-            @RequestParam String newStatus,
-            @RequestBody(required = false) Map<String, Object> params) {
+                                                    @RequestParam String newStatus,
+                                                    @RequestBody(required = false) Map<String, Object> params) {
         return fleetService.transitionDriverStatus(id, newStatus, params);
     }
 
@@ -154,23 +146,23 @@ public class FleetController {
     @GetMapping("/drivers/{id}/commissions")
     @LogActivity("List Driver Commission Items")
     public ResponseEntity<?> listDriverCommissionItems(@PathVariable Long id,
-            @RequestParam(required = false) String status,
-            @PageableDefault(size = 10) Pageable pageable) {
+                                                       @RequestParam(required = false) String status,
+                                                       @PageableDefault(size = 10) Pageable pageable) {
         return fleetService.listDriverCommissionItems(id, status, pageable);
     }
 
     @PostMapping("/drivers/{id}/commissions/{commissionId}/pay")
     @LogActivity("Pay Driver Commission")
     public ResponseEntity<?> payDriverCommission(@PathVariable Long id,
-            @PathVariable Long commissionId,
-            @RequestBody(required = false) Map<String, Object> body) {
+                                                 @PathVariable Long commissionId,
+                                                 @RequestBody(required = false) Map<String, Object> body) {
         return fleetService.payDriverCommission(id, commissionId, body);
     }
 
     @PostMapping("/drivers/{id}/commissions/pay-all")
     @LogActivity("Pay All Driver Commissions")
     public ResponseEntity<?> payDriverCommissions(@PathVariable Long id,
-            @RequestBody(required = false) Map<String, Object> body) {
+                                                  @RequestBody(required = false) Map<String, Object> body) {
         return fleetService.payDriverCommissions(id, body);
     }
 
@@ -206,8 +198,8 @@ public class FleetController {
     @PutMapping("/maintenance/{id}/status")
     @LogActivity("Transition Maintenance Status")
     public ResponseEntity<?> transitionMaintenanceStatus(@PathVariable Long id,
-            @RequestParam String newStatus,
-            @RequestBody(required = false) Map<String, Object> params) {
+                                                         @RequestParam String newStatus,
+                                                         @RequestBody(required = false) Map<String, Object> params) {
         return fleetService.transitionMaintenanceStatus(id, newStatus, params);
     }
 

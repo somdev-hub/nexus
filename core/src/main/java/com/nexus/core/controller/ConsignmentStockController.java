@@ -1,18 +1,17 @@
 package com.nexus.core.controller;
 
+import com.nexus.core.annotation.LogActivity;
+import com.nexus.core.payload.ConsignmentStockDto;
+import com.nexus.core.service.interfaces.ConsignmentStockService;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import com.nexus.core.annotation.LogActivity;
-import com.nexus.core.payload.ConsignmentStockDto;
-import com.nexus.core.service.interfaces.ConsignmentStockService;
-
-import lombok.RequiredArgsConstructor;
-
 import java.util.Map;
+
 @RestController
 @RequestMapping("/core/supplier/consignment")
 @RequiredArgsConstructor
@@ -51,8 +50,8 @@ public class ConsignmentStockController {
     @PostMapping("/{id}/adjust")
     @LogActivity("Adjust Consignment Quantity")
     public ResponseEntity<?> adjustQuantity(@PathVariable Long id,
-            @RequestParam Double quantity,
-            @RequestParam String reason) {
+                                            @RequestParam Double quantity,
+                                            @RequestParam String reason) {
         return consignmentService.adjustQuantity(id, quantity, reason);
     }
 
@@ -65,7 +64,7 @@ public class ConsignmentStockController {
     @PostMapping("/{id}/fill")
     @LogActivity("Fill Consignment")
     public ResponseEntity<?> fillConsignment(@PathVariable Long id,
-            @RequestBody(required = false) Map<String, Object> body) {
+                                             @RequestBody(required = false) Map<String, Object> body) {
         String pickupAddress = body == null ? null : (String) body.get("pickupAddress");
         String deliveryAddress = body == null ? null : (String) body.get("deliveryAddress");
         Double quantity = null;

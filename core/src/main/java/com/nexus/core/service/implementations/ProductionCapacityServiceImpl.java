@@ -1,11 +1,11 @@
 package com.nexus.core.service.implementations;
 
+import com.nexus.core.exception.ResourceNotFoundException;
+import com.nexus.core.exception.ValidationException;
 import com.nexus.core.model.entities.Account;
 import com.nexus.core.model.entities.ProductVariant;
 import com.nexus.core.model.entities.ProductionCapacityCalendar;
 import com.nexus.core.model.entities.SupplierCatalog;
-import com.nexus.core.exception.ResourceNotFoundException;
-import com.nexus.core.exception.ValidationException;
 import com.nexus.core.payload.ProductionCapacityDto;
 import com.nexus.core.repository.AccountRepository;
 import com.nexus.core.repository.ProductVariantRepo;
@@ -144,7 +144,7 @@ public class ProductionCapacityServiceImpl implements ProductionCapacityService 
     @Override
     @Transactional(readOnly = true)
     public ResponseEntity<?> checkAvailability(Long catalogId, Long variantId, Double quantity,
-            java.sql.Date periodStart, java.sql.Date periodEnd) {
+                                               java.sql.Date periodStart, java.sql.Date periodEnd) {
         Long orgId = OrganizationContextHolder.requireOrganizationId();
         SupplierCatalog catalog = resolveCatalog(catalogId, orgId);
         Long vid = resolveVariant(variantId, catalog);
@@ -174,17 +174,22 @@ public class ProductionCapacityServiceImpl implements ProductionCapacityService 
             productVariantRepo.findById(c.getVariantId()).ifPresent(v -> dto.setVariantLabel(
                     v.getVariantValue() + (v.getVariantType() != null ? " (" + v.getVariantType() + ")" : "")));
         }
-        if (c.getAvailableCapacity() != null && c.getAllocatedCapacity() != null) dto.setRemainingCapacity(c.getAvailableCapacity() - c.getAllocatedCapacity());
+        if (c.getAvailableCapacity() != null && c.getAllocatedCapacity() != null)
+            dto.setRemainingCapacity(c.getAvailableCapacity() - c.getAllocatedCapacity());
         return dto;
     }
 
-    /** Loads a catalog item and asserts it belongs to the caller's org. */
+    /**
+     * Loads a catalog item and asserts it belongs to the caller's org.
+     */
     private SupplierCatalog resolveCatalog(Long catalogId, Long orgId) {
         return supplierCatalogRepo.findByCatalogIdAndSupplierOrgAccountId(catalogId, orgId)
                 .orElseThrow(() -> new ResourceNotFoundException("SupplierCatalog", "catalogId", catalogId));
     }
 
-    /** Validates an optional variant belongs to the given catalog. */
+    /**
+     * Validates an optional variant belongs to the given catalog.
+     */
     private Long resolveVariant(Long variantId, SupplierCatalog catalog) {
         if (variantId == null) {
             return null;

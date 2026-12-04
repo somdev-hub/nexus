@@ -1,14 +1,13 @@
 package com.nexus.core.exception;
 
-import java.sql.Timestamp;
-import java.time.LocalDateTime;
-
+import com.nexus.core.payload.ErrorResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import com.nexus.core.payload.ErrorResponse;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {

@@ -1,16 +1,14 @@
 package com.nexus.core.controller;
 
+import com.nexus.core.annotation.LogActivity;
+import com.nexus.core.payload.ProductionCapacityDto;
+import com.nexus.core.service.interfaces.ProductionCapacityService;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import com.nexus.core.annotation.LogActivity;
-import com.nexus.core.payload.ProductionCapacityDto;
-import com.nexus.core.service.interfaces.ProductionCapacityService;
-
-import lombok.RequiredArgsConstructor;
 
 import java.sql.Date;
 
@@ -70,10 +68,10 @@ public class ProductionCapacityController {
     @GetMapping("/availability")
     @LogActivity("Check Capacity Availability")
     public ResponseEntity<?> checkAvailability(@RequestParam Long catalogId,
-            @RequestParam(required = false) Long variantId,
-            @RequestParam(required = false) Double quantity,
-            @RequestParam(required = false) Date periodStart,
-            @RequestParam(required = false) Date periodEnd) {
+                                               @RequestParam(required = false) Long variantId,
+                                               @RequestParam(required = false) Double quantity,
+                                               @RequestParam(required = false) Date periodStart,
+                                               @RequestParam(required = false) Date periodEnd) {
         return capacityService.checkAvailability(catalogId, variantId, quantity, periodStart, periodEnd);
     }
 }

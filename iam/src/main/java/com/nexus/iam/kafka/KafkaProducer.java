@@ -19,95 +19,95 @@ import java.util.concurrent.TimeUnit;
 @Service
 @RequiredArgsConstructor
 public class KafkaProducer {
-  private final KafkaTemplate<String, String> kafkaTemplate;
-  private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(2);
+    private final KafkaTemplate<String, String> kafkaTemplate;
+    private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(2);
 
-  public CompletableFuture<String> publishMessage(String topic, String key, String message) {
-    return publishMessageWithRetry(topic, key, message, 0, 3);
-  }
-
-  private CompletableFuture<String> publishMessageWithRetry(
-      String topic, String key, String message, int retryCount, int maxRetries) {
-    CompletableFuture<String> completableFuture = new CompletableFuture<>();
-
-    try {
-      Message<String> kafkaMessage =
-          MessageBuilder.withPayload(message)
-              .setHeader(KafkaHeaders.TOPIC, topic)
-              .setHeader("kafka_messageKey", key)
-              .setHeader("message-timestamp", LocalDateTime.now().toString())
-              .build();
-
-      kafkaTemplate
-          .send(kafkaMessage)
-          .whenComplete(
-              (result, ex) -> {
-                if (ex != null) {
-                  handlePublishError(
-                      topic, key, message, ex, retryCount, maxRetries, completableFuture);
-                } else {
-                  log.info(
-                      "Message published successfully to topic: {} with partition: {} and offset: {}",
-                      topic,
-                      result.getRecordMetadata().partition(),
-                      result.getRecordMetadata().offset());
-                  completableFuture.complete(result.getRecordMetadata().toString());
-                }
-              });
-    } catch (Exception e) {
-      log.error(
-          "Exception while publishing message to topic: {} (attempt {}/{})",
-          topic,
-          retryCount + 1,
-          maxRetries + 1,
-          e);
-      completableFuture.completeExceptionally(e);
+    public CompletableFuture<String> publishMessage(String topic, String key, String message) {
+        return publishMessageWithRetry(topic, key, message, 0, 3);
     }
 
-    return completableFuture;
-  }
+    private CompletableFuture<String> publishMessageWithRetry(
+            String topic, String key, String message, int retryCount, int maxRetries) {
+        CompletableFuture<String> completableFuture = new CompletableFuture<>();
 
-  private void handlePublishError(
-      String topic,
-      String key,
-      String message,
-      Throwable ex,
-      int retryCount,
-      int maxRetries,
-      CompletableFuture<String> future) {
-    if (isInvalidProducerEpochError(ex) && retryCount < maxRetries) {
-      long delayMs = 100L * (1L << retryCount);
-      scheduler.schedule(
-          () ->
-              publishMessageWithRetry(topic, key, message, retryCount + 1, maxRetries)
-                  .whenComplete(
-                      (result, retryEx) -> {
-                        if (retryEx != null) {
-                          future.completeExceptionally(retryEx);
-                        } else {
-                          future.complete(result);
-                        }
-                      }),
-          delayMs,
-          TimeUnit.MILLISECONDS);
-    } else {
-      log.error(
-          "Failed to publish message to topic: {} with key: {} after {} attempts",
-          topic,
-          key,
-          retryCount + 1,
-          ex);
-      future.completeExceptionally(ex);
-    }
-  }
+        try {
+            Message<String> kafkaMessage =
+                    MessageBuilder.withPayload(message)
+                            .setHeader(KafkaHeaders.TOPIC, topic)
+                            .setHeader("kafka_messageKey", key)
+                            .setHeader("message-timestamp", LocalDateTime.now().toString())
+                            .build();
 
-  private boolean isInvalidProducerEpochError(Throwable ex) {
-    if (ex instanceof InvalidProducerEpochException) {
-      return true;
+            kafkaTemplate
+                    .send(kafkaMessage)
+                    .whenComplete(
+                            (result, ex) -> {
+                                if (ex != null) {
+                                    handlePublishError(
+                                            topic, key, message, ex, retryCount, maxRetries, completableFuture);
+                                } else {
+                                    log.info(
+                                            "Message published successfully to topic: {} with partition: {} and offset: {}",
+                                            topic,
+                                            result.getRecordMetadata().partition(),
+                                            result.getRecordMetadata().offset());
+                                    completableFuture.complete(result.getRecordMetadata().toString());
+                                }
+                            });
+        } catch (Exception e) {
+            log.error(
+                    "Exception while publishing message to topic: {} (attempt {}/{})",
+                    topic,
+                    retryCount + 1,
+                    maxRetries + 1,
+                    e);
+            completableFuture.completeExceptionally(e);
+        }
+
+        return completableFuture;
     }
-    if (ex.getCause() != null) {
-      return isInvalidProducerEpochError(ex.getCause());
+
+    private void handlePublishError(
+            String topic,
+            String key,
+            String message,
+            Throwable ex,
+            int retryCount,
+            int maxRetries,
+            CompletableFuture<String> future) {
+        if (isInvalidProducerEpochError(ex) && retryCount < maxRetries) {
+            long delayMs = 100L * (1L << retryCount);
+            scheduler.schedule(
+                    () ->
+                            publishMessageWithRetry(topic, key, message, retryCount + 1, maxRetries)
+                                    .whenComplete(
+                                            (result, retryEx) -> {
+                                                if (retryEx != null) {
+                                                    future.completeExceptionally(retryEx);
+                                                } else {
+                                                    future.complete(result);
+                                                }
+                                            }),
+                    delayMs,
+                    TimeUnit.MILLISECONDS);
+        } else {
+            log.error(
+                    "Failed to publish message to topic: {} with key: {} after {} attempts",
+                    topic,
+                    key,
+                    retryCount + 1,
+                    ex);
+            future.completeExceptionally(ex);
+        }
     }
-    return ex.getMessage() != null && ex.getMessage().contains("InvalidProducerEpochException");
-  }
+
+    private boolean isInvalidProducerEpochError(Throwable ex) {
+        if (ex instanceof InvalidProducerEpochException) {
+            return true;
+        }
+        if (ex.getCause() != null) {
+            return isInvalidProducerEpochError(ex.getCause());
+        }
+        return ex.getMessage() != null && ex.getMessage().contains("InvalidProducerEpochException");
+    }
 }

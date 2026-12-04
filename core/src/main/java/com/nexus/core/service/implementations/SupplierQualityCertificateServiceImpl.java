@@ -1,17 +1,9 @@
 package com.nexus.core.service.implementations;
 
-import com.nexus.core.model.entities.Account;
-import com.nexus.core.model.entities.PurchaseOrder;
-import com.nexus.core.model.entities.Shipment;
-import com.nexus.core.model.entities.SupplierCatalog;
-import com.nexus.core.model.entities.SupplierQualityCertificate;
 import com.nexus.core.exception.ResourceNotFoundException;
+import com.nexus.core.model.entities.*;
 import com.nexus.core.payload.SupplierQualityCertificateDto;
-import com.nexus.core.repository.AccountRepository;
-import com.nexus.core.repository.PurchaseOrderRepo;
-import com.nexus.core.repository.ShipmentRepo;
-import com.nexus.core.repository.SupplierCatalogRepo;
-import com.nexus.core.repository.SupplierQualityCertificateRepo;
+import com.nexus.core.repository.*;
 import com.nexus.core.security.OrganizationContextHolder;
 import com.nexus.core.service.interfaces.SupplierQualityCertificateService;
 import lombok.RequiredArgsConstructor;
@@ -79,8 +71,11 @@ public class SupplierQualityCertificateServiceImpl implements SupplierQualityCer
         Long orgId = OrganizationContextHolder.requireOrganizationId();
         SupplierQualityCertificate.CertificateType ct = null;
         if (certificateType != null && !certificateType.isBlank()) {
-            try { ct = SupplierQualityCertificate.CertificateType.valueOf(certificateType.toUpperCase()); }
-            catch (IllegalArgumentException e) { return ResponseEntity.badRequest().body(java.util.Map.of("error", "Invalid certificateType: " + certificateType)); }
+            try {
+                ct = SupplierQualityCertificate.CertificateType.valueOf(certificateType.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                return ResponseEntity.badRequest().body(java.util.Map.of("error", "Invalid certificateType: " + certificateType));
+            }
         }
         Page<SupplierQualityCertificate> page = certRepo.findByOrgWithFilters(orgId, purchaseOrderId, shipmentId, catalogId, ct, pageable);
         Page<SupplierQualityCertificateDto> dtoPage = page.map(this::mapToDto);

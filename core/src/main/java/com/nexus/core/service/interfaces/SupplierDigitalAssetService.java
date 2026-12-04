@@ -1,9 +1,8 @@
 package com.nexus.core.service.interfaces;
 
+import com.nexus.core.payload.SupplierDigitalAssetDto;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
-
-import com.nexus.core.payload.SupplierDigitalAssetDto;
 
 public interface SupplierDigitalAssetService {
 
@@ -16,7 +15,7 @@ public interface SupplierDigitalAssetService {
     ResponseEntity<?> updateAsset(Long id, SupplierDigitalAssetDto dto);
 
     ResponseEntity<?> uploadAssetFile(Long id, org.springframework.web.multipart.MultipartFile file,
-            String authToken);
+                                      String authToken);
 
     ResponseEntity<?> deleteAsset(Long id);
 }

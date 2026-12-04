@@ -1,11 +1,6 @@
 package com.nexus.core.model.entities;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
@@ -25,33 +20,41 @@ import lombok.ToString;
 @Table(name = "t_capacity_reservations", schema = "core")
 public class CapacityReservation extends BaseEntity {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	@Column(name = "reservation_id")
-	private Long reservationId;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "reservation_id")
+    private Long reservationId;
 
-	/** QUOTATION or ORDER. */
-	@Column(name = "source_type", nullable = false, length = 20)
-	private String sourceType;
+    /**
+     * QUOTATION or ORDER.
+     */
+    @Column(name = "source_type", nullable = false, length = 20)
+    private String sourceType;
 
-	/** SupplierQuotation.quotationId or PurchaseOrder.purchaseOrderId. */
-	@Column(name = "source_id", nullable = false)
-	private Long sourceId;
+    /**
+     * SupplierQuotation.quotationId or PurchaseOrder.purchaseOrderId.
+     */
+    @Column(name = "source_id", nullable = false)
+    private Long sourceId;
 
-	/** ProductionCapacityCalendar row this slice was booked against. */
-	@Column(name = "capacity_id", nullable = false)
-	private Long capacityId;
+    /**
+     * ProductionCapacityCalendar row this slice was booked against.
+     */
+    @Column(name = "capacity_id", nullable = false)
+    private Long capacityId;
 
-	/** Owner org of the capacity rows (the supplier). */
-	@Column(name = "supplier_org_id", nullable = false)
-	private Long supplierOrgId;
+    /**
+     * Owner org of the capacity rows (the supplier).
+     */
+    @Column(name = "supplier_org_id", nullable = false)
+    private Long supplierOrgId;
 
-	@Column(name = "catalog_id")
-	private Long catalogId;
+    @Column(name = "catalog_id")
+    private Long catalogId;
 
-	@Column(name = "variant_id")
-	private Long variantId;
+    @Column(name = "variant_id")
+    private Long variantId;
 
-	@Column(name = "quantity", nullable = false)
-	private Double quantity;
+    @Column(name = "quantity", nullable = false)
+    private Double quantity;
 }

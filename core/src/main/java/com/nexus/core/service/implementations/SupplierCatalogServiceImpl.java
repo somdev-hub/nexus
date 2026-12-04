@@ -1,11 +1,11 @@
 package com.nexus.core.service.implementations;
 
-import com.nexus.core.model.entities.Account;
-import com.nexus.core.model.enums.CatalogAccessLevel;
-import com.nexus.core.model.enums.CatalogStatus;
-import com.nexus.core.model.entities.SupplierCatalog;
 import com.nexus.core.exception.ResourceNotFoundException;
 import com.nexus.core.exception.ValidationException;
+import com.nexus.core.model.entities.Account;
+import com.nexus.core.model.entities.SupplierCatalog;
+import com.nexus.core.model.enums.CatalogAccessLevel;
+import com.nexus.core.model.enums.CatalogStatus;
 import com.nexus.core.payload.CatalogBrowseDto;
 import com.nexus.core.payload.SupplierCatalogDto;
 import com.nexus.core.repository.AccountRepository;
@@ -84,13 +84,19 @@ public class SupplierCatalogServiceImpl implements SupplierCatalogService {
         Long orgId = OrganizationContextHolder.requireOrganizationId();
         CatalogStatus st = null;
         if (status != null && !status.isBlank()) {
-            try { st = CatalogStatus.valueOf(status.toUpperCase()); }
-            catch (IllegalArgumentException e) { return ResponseEntity.badRequest().body(Map.of("error", "Invalid status: " + status)); }
+            try {
+                st = CatalogStatus.valueOf(status.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Invalid status: " + status));
+            }
         }
         CatalogAccessLevel al = null;
         if (accessLevel != null && !accessLevel.isBlank()) {
-            try { al = CatalogAccessLevel.valueOf(accessLevel.toUpperCase()); }
-            catch (IllegalArgumentException e) { return ResponseEntity.badRequest().body(Map.of("error", "Invalid accessLevel: " + accessLevel)); }
+            try {
+                al = CatalogAccessLevel.valueOf(accessLevel.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Invalid accessLevel: " + accessLevel));
+            }
         }
         Page<SupplierCatalog> page = catalogRepo.findByOrgWithFilters(orgId, st, category, family, al, isPublished, search, pageable);
         Page<SupplierCatalogDto> dtoPage = page.map(this::mapToDto);
@@ -109,11 +115,13 @@ public class SupplierCatalogServiceImpl implements SupplierCatalogService {
         if (dto.getCategory() != null) catalog.setCategory(dto.getCategory());
         if (dto.getFamily() != null) catalog.setFamily(dto.getFamily());
         if (dto.getSku() != null && !dto.getSku().equals(catalog.getSku())) {
-            if (catalogRepo.existsBySkuAndSupplierOrgAccountId(dto.getSku(), orgId)) throw new ValidationException("SKU already exists");
+            if (catalogRepo.existsBySkuAndSupplierOrgAccountId(dto.getSku(), orgId))
+                throw new ValidationException("SKU already exists");
             catalog.setSku(dto.getSku());
         }
         if (dto.getCode() != null && !dto.getCode().equals(catalog.getCode())) {
-            if (catalogRepo.existsByCodeAndSupplierOrgAccountId(dto.getCode(), orgId)) throw new ValidationException("Code already exists");
+            if (catalogRepo.existsByCodeAndSupplierOrgAccountId(dto.getCode(), orgId))
+                throw new ValidationException("Code already exists");
             catalog.setCode(dto.getCode());
         }
         if (dto.getAttributes() != null) catalog.setAttributes(dto.getAttributes());
@@ -137,8 +145,11 @@ public class SupplierCatalogServiceImpl implements SupplierCatalogService {
         SupplierCatalog catalog = catalogRepo.findByCatalogIdAndSupplierOrgAccountId(id, orgId)
                 .orElseThrow(() -> new ResourceNotFoundException("SupplierCatalog", "catalogId", id));
         CatalogStatus target;
-        try { target = CatalogStatus.valueOf(newStatus.toUpperCase()); }
-        catch (IllegalArgumentException e) { return ResponseEntity.badRequest().body(Map.of("error", "Invalid status: " + newStatus)); }
+        try {
+            target = CatalogStatus.valueOf(newStatus.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Invalid status: " + newStatus));
+        }
 
         if (!ALLOWED.getOrDefault(catalog.getStatus(), Set.of()).contains(target)) {
             return ResponseEntity.badRequest().body(Map.of("error", "Transition not allowed: " + catalog.getStatus() + " -> " + target));
@@ -148,7 +159,10 @@ public class SupplierCatalogServiceImpl implements SupplierCatalogService {
             catalog.setIsPublished(true);
             catalog.setPublishedAt(Timestamp.valueOf(LocalDateTime.now()));
             if (params != null && params.get("accessLevel") != null) {
-                try { catalog.setAccessLevel(CatalogAccessLevel.valueOf(params.get("accessLevel").toString().toUpperCase())); } catch (Exception ignored) {}
+                try {
+                    catalog.setAccessLevel(CatalogAccessLevel.valueOf(params.get("accessLevel").toString().toUpperCase()));
+                } catch (Exception ignored) {
+                }
             }
         } else if (target == CatalogStatus.ARCHIVED || target == CatalogStatus.DRAFT) {
             catalog.setIsPublished(false);

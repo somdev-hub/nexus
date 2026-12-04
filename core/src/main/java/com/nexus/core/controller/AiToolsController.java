@@ -1,35 +1,25 @@
 package com.nexus.core.controller;
 
-import java.util.Map;
-
+import com.nexus.core.annotation.LogActivity;
+import com.nexus.core.service.interfaces.*;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
-import com.nexus.core.annotation.LogActivity;
-import com.nexus.core.service.interfaces.ProductService;
-import com.nexus.core.service.interfaces.PurchaseOrderService;
-import com.nexus.core.service.interfaces.ShipmentService;
-import com.nexus.core.service.interfaces.StockService;
-import com.nexus.core.service.interfaces.SupplierService;
-
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import java.util.Map;
 
 /**
  * AI Tools Controller - Provides AI-friendly endpoints for NexusBuddy tool calling.
- * 
+ * <p>
  * These endpoints are designed to be called by the NexusBuddy microservice when
  * executing tools. They accept orgId as a query parameter for org-scoping.
- * 
+ * <p>
  * Base path: /core/ai-tools
- * 
+ * <p>
  * Security: These endpoints are permitAll (no JWT required) but require orgId param.
  */
 @RestController

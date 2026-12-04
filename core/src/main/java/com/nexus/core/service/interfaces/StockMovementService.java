@@ -1,11 +1,10 @@
 package com.nexus.core.service.interfaces;
 
-import java.sql.Timestamp;
-
+import com.nexus.core.payload.StockMovementDto;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 
-import com.nexus.core.payload.StockMovementDto;
+import java.sql.Timestamp;
 
 /**
  * Service interface for StockMovement operations.
@@ -13,13 +12,13 @@ import com.nexus.core.payload.StockMovementDto;
  */
 public interface StockMovementService {
 
-	ResponseEntity<?> addStockMovement(StockMovementDto movementDto);
+    ResponseEntity<?> addStockMovement(StockMovementDto movementDto);
 
-	ResponseEntity<?> getStockMovementById(Long id);
+    ResponseEntity<?> getStockMovementById(Long id);
 
-	ResponseEntity<?> getMovementsByOrg(Long stockId, Long warehouseId, String type, String referenceType,
-			Long referenceId, String batchNumber, Timestamp beforeDate, Timestamp start, Timestamp end, Long materialId,
-			Pageable pageable);
+    ResponseEntity<?> getMovementsByOrg(Long stockId, Long warehouseId, String type, String referenceType,
+                                        Long referenceId, String batchNumber, Timestamp beforeDate, Timestamp start, Timestamp end, Long materialId,
+                                        Pageable pageable);
 
-	ResponseEntity<?> getMovementSummary(Timestamp start, Timestamp end);
+    ResponseEntity<?> getMovementSummary(Timestamp start, Timestamp end);
 }

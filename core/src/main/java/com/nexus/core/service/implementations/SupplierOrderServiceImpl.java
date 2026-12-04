@@ -1,12 +1,17 @@
 package com.nexus.core.service.implementations;
 
-import java.sql.Date;
-import java.sql.Timestamp;
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
-
+import com.nexus.core.exception.ResourceNotFoundException;
+import com.nexus.core.exception.ValidationException;
+import com.nexus.core.model.entities.*;
+import com.nexus.core.model.enums.PartnershipStatus;
+import com.nexus.core.model.enums.PurchaseOrderStatus;
+import com.nexus.core.model.enums.ShipmentStatus;
+import com.nexus.core.repository.*;
+import com.nexus.core.security.OrganizationContextHolder;
+import com.nexus.core.service.interfaces.SupplierOrderService;
+import com.nexus.core.utils.RouteCapacityMatcher;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -14,31 +19,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.nexus.core.exception.ResourceNotFoundException;
-import com.nexus.core.exception.ValidationException;
-import com.nexus.core.model.entities.Account;
-import com.nexus.core.model.entities.AdvanceShipmentNotice;
-import com.nexus.core.model.entities.CapacityForecast;
-import com.nexus.core.model.entities.Partnership;
-import com.nexus.core.model.entities.PurchaseOrder;
-import com.nexus.core.model.entities.PurchaseOrderLineItem;
-import com.nexus.core.model.entities.Shipment;
-import com.nexus.core.model.enums.PartnershipStatus;
-import com.nexus.core.model.enums.PurchaseOrderStatus;
-import com.nexus.core.model.enums.ShipmentStatus;
-import com.nexus.core.repository.AccountRepository;
-import com.nexus.core.repository.AdvanceShipmentNoticeRepo;
-import com.nexus.core.repository.CapacityForecastRepo;
-import com.nexus.core.repository.GoodsReceiptRepo;
-import com.nexus.core.repository.PartnershipRepo;
-import com.nexus.core.repository.PurchaseOrderRepo;
-import com.nexus.core.repository.ShipmentRepo;
-import com.nexus.core.security.OrganizationContextHolder;
-import com.nexus.core.service.interfaces.SupplierOrderService;
-import com.nexus.core.utils.RouteCapacityMatcher;
-
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -97,7 +83,7 @@ public class SupplierOrderServiceImpl implements SupplierOrderService {
         // period. Capacity is reserved on success (released on cancel).
         java.sql.Date deliveryDate = confirmedDeliveryDate != null ? confirmedDeliveryDate
                 : po.getExpectedDeliveryDate() != null ? po.getExpectedDeliveryDate()
-                        : po.getRequestedDeliveryDate();
+                  : po.getRequestedDeliveryDate();
         reserveOrderCapacity(po, deliveryDate);
         po.setStatus(PurchaseOrderStatus.ACKNOWLEDGED);
         po.setAcknowledgedAt(Timestamp.valueOf(LocalDateTime.now()));
@@ -212,10 +198,12 @@ public class SupplierOrderServiceImpl implements SupplierOrderService {
         shipment.setBackorderedQuantity(backordered);
         shipment.setShippedQuantity(shippedQty);
 
-		if (shipmentDto.containsKey("carrierName")) shipment.setCarrierName(shipmentDto.get("carrierName").toString());
+        if (shipmentDto.containsKey("carrierName")) shipment.setCarrierName(shipmentDto.get("carrierName").toString());
         if (shipmentDto.containsKey("notes")) shipment.setNotes(shipmentDto.get("notes").toString());
-        if (shipmentDto.containsKey("pickupLocation")) shipment.setPickupLocation(shipmentDto.get("pickupLocation").toString());
-        if (shipmentDto.containsKey("deliveryLocation")) shipment.setDeliveryLocation(shipmentDto.get("deliveryLocation").toString());
+        if (shipmentDto.containsKey("pickupLocation"))
+            shipment.setPickupLocation(shipmentDto.get("pickupLocation").toString());
+        if (shipmentDto.containsKey("deliveryLocation"))
+            shipment.setDeliveryLocation(shipmentDto.get("deliveryLocation").toString());
         // Freight costing captured at handover time (supplier-quoted).
         if (shipmentDto.get("freightCost") != null) shipment.setFreightCost(toDouble(shipmentDto.get("freightCost")));
         if (shipmentDto.get("currency") != null && !shipmentDto.get("currency").toString().isBlank()) {
@@ -322,7 +310,8 @@ public class SupplierOrderServiceImpl implements SupplierOrderService {
         asn.setSupplierOrg(supplierOrg);
         asn.setShipmentId(saved.getShipmentId());
         asn.setStatus("SENT");
-        if (shipmentDto.containsKey("notes") && shipmentDto.get("notes") != null) asn.setNotes(shipmentDto.get("notes").toString());
+        if (shipmentDto.containsKey("notes") && shipmentDto.get("notes") != null)
+            asn.setNotes(shipmentDto.get("notes").toString());
         asnRepo.save(asn);
 
         // PO follows the physical flow, never jumps to RECEIVED here:
@@ -497,7 +486,7 @@ public class SupplierOrderServiceImpl implements SupplierOrderService {
     // the linked route for short-term, the partnership's private lanes
     // for long-term, falling back to the logistics org's lanes.
     private CapacityForecast matchPartnershipRoute(Partnership partnership, Long logisticsOrgId,
-            String pickup, String delivery) {
+                                                   String pickup, String delivery) {
         if (partnership.getLinkedCapacityForecastId() != null) {
             CapacityForecast linked = capacityForecastRepo
                     .findById(partnership.getLinkedCapacityForecastId()).orElse(null);
@@ -524,7 +513,8 @@ public class SupplierOrderServiceImpl implements SupplierOrderService {
                 .getContent(), pickup, delivery);
     }
 
-    private Long counterpartyOf(Partnership p, Long ownOrgId) {        if (p.getPrimaryOrg() != null && !p.getPrimaryOrg().getAccountId().equals(ownOrgId)) {
+    private Long counterpartyOf(Partnership p, Long ownOrgId) {
+        if (p.getPrimaryOrg() != null && !p.getPrimaryOrg().getAccountId().equals(ownOrgId)) {
             return p.getPrimaryOrg().getAccountId();
         }
         if (p.getSecondaryOrg() != null && !p.getSecondaryOrg().getAccountId().equals(ownOrgId)) {
@@ -576,8 +566,10 @@ public class SupplierOrderServiceImpl implements SupplierOrderService {
     // PurchaseOrderRepo.findSupplierVisible* JPQL above expressing the same predicate.
     private boolean isSupplierOrder(PurchaseOrder po, Long orgId) {
         if (po.getSupplierOrg() != null && po.getSupplierOrg().getAccountId().equals(orgId)) return true;
-        if (po.getPartnership() != null && po.getPartnership().getSecondaryOrg() != null && po.getPartnership().getSecondaryOrg().getAccountId().equals(orgId)) return true;
-        if (po.getPartnership() != null && po.getPartnership().getPrimaryOrg() != null && po.getPartnership().getPrimaryOrg().getAccountId().equals(orgId)) return true;
+        if (po.getPartnership() != null && po.getPartnership().getSecondaryOrg() != null && po.getPartnership().getSecondaryOrg().getAccountId().equals(orgId))
+            return true;
+        if (po.getPartnership() != null && po.getPartnership().getPrimaryOrg() != null && po.getPartnership().getPrimaryOrg().getAccountId().equals(orgId))
+            return true;
         // fallback: if no supplierOrg mapping, allow supplier to see SENT_TO_SUPPLIER orders where buyer != supplier
         // For MVP, supplier can see orders where status is SENT_TO_SUPPLIER and not its own buyer org
         return po.getSupplierOrg() == null && po.getStatus() == PurchaseOrderStatus.SENT_TO_SUPPLIER;

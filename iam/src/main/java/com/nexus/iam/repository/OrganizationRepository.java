@@ -30,8 +30,9 @@ public interface OrganizationRepository extends JpaRepository<Organization, Long
             "AND (:search IS NULL OR :search = '' OR LOWER(o.orgName) LIKE LOWER(CONCAT('%', :search, '%'))) " +
             "ORDER BY o.orgName ASC")
     List<OrganizationDirectoryDto> findDirectoryByOrgType(@Param("orgType") OrgType orgType,
-                                                         @Param("search") String search,
-                                                         Pageable pageable);
+                                                          @Param("search") String search,
+                                                          Pageable pageable);
+
     @Query("""
             SELECT DISTINCT u FROM User u
             WHERE u.organization.id = :orgId

@@ -12,8 +12,8 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class PartnershipStatusTransitionDto {
 
-	@NotNull(message = "New status is required")
-	private PartnershipStatus newStatus;
+    @NotNull(message = "New status is required")
+    private PartnershipStatus newStatus;
 
-	private String reason;
+    private String reason;
 }

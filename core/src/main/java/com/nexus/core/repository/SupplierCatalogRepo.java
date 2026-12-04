@@ -1,14 +1,16 @@
 package com.nexus.core.repository;
 
+import com.nexus.core.model.entities.SupplierCatalog;
 import com.nexus.core.model.enums.CatalogAccessLevel;
 import com.nexus.core.model.enums.CatalogStatus;
-import com.nexus.core.model.entities.SupplierCatalog;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
 import java.util.Optional;
+
 public interface SupplierCatalogRepo extends JpaRepository<SupplierCatalog, Long> {
 
     Optional<SupplierCatalog> findByCatalogIdAndSupplierOrgAccountId(Long catalogId, Long orgId);
@@ -71,18 +73,18 @@ public interface SupplierCatalogRepo extends JpaRepository<SupplierCatalog, Long
             AND (:search IS NULL OR :search = '' OR LOWER(CAST(sc.name AS string)) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR LOWER(CAST(sc.code AS string)) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR LOWER(CAST(sc.sku AS string)) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
             """,
             countQuery = """
-            SELECT COUNT(sc) FROM SupplierCatalog sc
-            WHERE sc.status = com.nexus.core.model.enums.CatalogStatus.PUBLISHED
-            AND sc.isPublished = true
-            AND (sc.accessLevel = com.nexus.core.model.enums.CatalogAccessLevel.PUBLIC
-                OR (sc.accessLevel = com.nexus.core.model.enums.CatalogAccessLevel.PARTNER_ONLY
-                    AND sc.allowedPartnerOrgIds IS NOT NULL
-                    AND CONCAT(',', REPLACE(sc.allowedPartnerOrgIds, ' ', ''), ',') LIKE CONCAT('%,', :callerOrgStr, ',%')))
-            AND (:category IS NULL OR sc.category = :category)
-            AND (:family IS NULL OR sc.family = :family)
-            AND (:supplierOrgId IS NULL OR sc.supplierOrg.accountId = :supplierOrgId)
-            AND (:search IS NULL OR :search = '' OR LOWER(CAST(sc.name AS string)) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR LOWER(CAST(sc.code AS string)) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR LOWER(CAST(sc.sku AS string)) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
-            """)
+                    SELECT COUNT(sc) FROM SupplierCatalog sc
+                    WHERE sc.status = com.nexus.core.model.enums.CatalogStatus.PUBLISHED
+                    AND sc.isPublished = true
+                    AND (sc.accessLevel = com.nexus.core.model.enums.CatalogAccessLevel.PUBLIC
+                        OR (sc.accessLevel = com.nexus.core.model.enums.CatalogAccessLevel.PARTNER_ONLY
+                            AND sc.allowedPartnerOrgIds IS NOT NULL
+                            AND CONCAT(',', REPLACE(sc.allowedPartnerOrgIds, ' ', ''), ',') LIKE CONCAT('%,', :callerOrgStr, ',%')))
+                    AND (:category IS NULL OR sc.category = :category)
+                    AND (:family IS NULL OR sc.family = :family)
+                    AND (:supplierOrgId IS NULL OR sc.supplierOrg.accountId = :supplierOrgId)
+                    AND (:search IS NULL OR :search = '' OR LOWER(CAST(sc.name AS string)) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR LOWER(CAST(sc.code AS string)) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR LOWER(CAST(sc.sku AS string)) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
+                    """)
     Page<SupplierCatalog> findBrowseCandidates(
             @Param("callerOrgStr") String callerOrgStr,
             @Param("category") String category,

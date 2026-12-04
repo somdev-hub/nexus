@@ -1,12 +1,11 @@
 package com.nexus.core.repository;
 
-import java.util.List;
-
+import com.nexus.core.model.entities.CapacityReservation;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import com.nexus.core.model.entities.CapacityReservation;
+import java.util.List;
 
 public interface CapacityReservationRepo extends JpaRepository<CapacityReservation, Long> {
 
-	List<CapacityReservation> findBySourceTypeAndSourceIdAndIsActiveTrue(String sourceType, Long sourceId);
+    List<CapacityReservation> findBySourceTypeAndSourceIdAndIsActiveTrue(String sourceType, Long sourceId);
 }

@@ -1,8 +1,5 @@
 package com.nexus.core.event;
 
-import com.nexus.core.model.enums.PurchaseOrderStatus;
-
-import java.time.Instant;
 import java.util.Map;
 
 /**
@@ -19,25 +16,25 @@ import java.util.Map;
  * document nested inside a JSON document and which has no room for an
  * organisation id.
  *
- * @param eventId     unique identifier of the event — the idempotency key
- * @param eventType   the kind of event
+ * @param eventId       unique identifier of the event — the idempotency key
+ * @param eventType     the kind of event
  * @param schemaVersion version of the event contract
- * @param occurredAt  when the event happened, as an ISO-8601 instant
- * @param actorOrgId  the organisation that performed the action, null for a
- *                    system job
- * @param actorOrgType the type of the organisation that performed the action
- * @param buyerOrgId  the organisation that raised the purchase order
+ * @param occurredAt    when the event happened, as an ISO-8601 instant
+ * @param actorOrgId    the organisation that performed the action, null for a
+ *                      system job
+ * @param actorOrgType  the type of the organisation that performed the action
+ * @param buyerOrgId    the organisation that raised the purchase order
  * @param supplierOrgId the organisation that fulfils the purchase order, may
- *                     be null for legacy orders
- * @param targetOrgId the organisation the event is addressed to — the
- *                    counterparty of the actor. Resolved by the producer
- *                    with the universal counterparty rule, so that the
- *                    recipient can be determined without a round trip. The
- *                    consumer's policy can override it
- * @param entityType  the kind of entity the event is about
- * @param entityId    the identifier of the entity the event is about
- * @param entityRef   a human readable reference for the entity
- * @param facts       event specific facts
+ *                      be null for legacy orders
+ * @param targetOrgId   the organisation the event is addressed to — the
+ *                      counterparty of the actor. Resolved by the producer
+ *                      with the universal counterparty rule, so that the
+ *                      recipient can be determined without a round trip. The
+ *                      consumer's policy can override it
+ * @param entityType    the kind of entity the event is about
+ * @param entityId      the identifier of the entity the event is about
+ * @param entityRef     a human readable reference for the entity
+ * @param facts         event specific facts
  */
 public record DomainEvent(
         String eventId,

@@ -16,45 +16,45 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class PermissionAspect {
 
-  private final PermissionServiceImpl permissionService;
+    private final PermissionServiceImpl permissionService;
 
-  @Before("@annotation(requirePermission)")
-  public void checkPermission(JoinPoint joinPoint, RequirePermission requirePermission) {
-    Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+    @Before("@annotation(requirePermission)")
+    public void checkPermission(JoinPoint joinPoint, RequirePermission requirePermission) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
-    if (authentication == null || !authentication.isAuthenticated()) {
-      throw new SecurityException("User not authenticated");
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new SecurityException("User not authenticated");
+        }
+
+        Object principal = authentication.getPrincipal();
+        if (!(principal instanceof User)) {
+            throw new SecurityException("Invalid user principal");
+        }
+
+        User user = (User) principal;
+
+        boolean hasPermission;
+        if (requirePermission.departmentRequired()) {
+            // Check for department-specific permission
+            hasPermission =
+                    user.getRoles().stream()
+                            .anyMatch(
+                                    role ->
+                                            permissionService.roleHasPermissionCheck(
+                                                    role, requirePermission.resource(), requirePermission.action()));
+        } else {
+            // Check for general permission
+            hasPermission =
+                    permissionService.hasPermissionCheck(
+                            user, requirePermission.resource(), requirePermission.action());
+        }
+
+        if (!hasPermission) {
+            throw new SecurityException(
+                    "Access Denied: User does not have permission to "
+                            + requirePermission.action()
+                            + " "
+                            + requirePermission.resource());
+        }
     }
-
-    Object principal = authentication.getPrincipal();
-    if (!(principal instanceof User)) {
-      throw new SecurityException("Invalid user principal");
-    }
-
-    User user = (User) principal;
-
-    boolean hasPermission;
-    if (requirePermission.departmentRequired()) {
-      // Check for department-specific permission
-      hasPermission =
-          user.getRoles().stream()
-              .anyMatch(
-                  role ->
-                      permissionService.roleHasPermissionCheck(
-                          role, requirePermission.resource(), requirePermission.action()));
-    } else {
-      // Check for general permission
-      hasPermission =
-          permissionService.hasPermissionCheck(
-              user, requirePermission.resource(), requirePermission.action());
-    }
-
-    if (!hasPermission) {
-      throw new SecurityException(
-          "Access Denied: User does not have permission to "
-              + requirePermission.action()
-              + " "
-              + requirePermission.resource());
-    }
-  }
 }

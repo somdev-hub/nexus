@@ -2,16 +2,11 @@ package com.nexus.core.event;
 
 import com.nexus.core.event.outbox.EventOutbox;
 import com.nexus.core.event.outbox.EventOutboxRepo;
-import com.nexus.core.event.outbox.OutboxStatus;
-import com.nexus.core.event.transport.EventTransport;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -49,15 +44,25 @@ import java.util.concurrent.atomic.AtomicReference;
 @Slf4j
 public class OutboxRelayService {
 
-    /** Backoff cap: 5 minutes. */
+    /**
+     * Backoff cap: 5 minutes.
+     */
     private static final long MAX_BACKOFF_MS = 5 * 60 * 1000L;
-    /** Circuit breaker opens after this many consecutive failures. */
+    /**
+     * Circuit breaker opens after this many consecutive failures.
+     */
     private static final int CIRCUIT_BREAKER_THRESHOLD = 3;
-    /** Initial circuit breaker timeout when it opens. */
+    /**
+     * Initial circuit breaker timeout when it opens.
+     */
     private static final long INITIAL_CIRCUIT_BREAKER_TIMEOUT_MS = 30_000L;
-    /** Cap on the circuit breaker timeout. */
+    /**
+     * Cap on the circuit breaker timeout.
+     */
     private static final long MAX_CIRCUIT_BREAKER_TIMEOUT_MS = 5 * 60 * 1000L;
-    /** When the outbox is empty, sleep this long before checking again. */
+    /**
+     * When the outbox is empty, sleep this long before checking again.
+     */
     private static final long MAX_IDLE_SLEEP_MS = 30_000L;
 
     private final EventOutboxRepo outboxRepo;
@@ -146,100 +151,100 @@ public class OutboxRelayService {
         return transactionTemplate.execute(status -> {
             // 1. Circuit breaker check.
             CircuitBreakerState state = circuitState.get();
-        if (state == CircuitBreakerState.OPEN) {
-            long elapsed = System.currentTimeMillis() - circuitOpenedAt;
-            if (elapsed < circuitBreakerTimeoutMs) {
-                // Still open. Push all pending rows' retry times into the
-                // future and sleep until the circuit breaker timeout.
-                pushPendingRetryTimes(circuitBreakerTimeoutMs - elapsed);
-                return circuitBreakerTimeoutMs - elapsed;
-            }
-            // Timeout expired — try one probe.
-            circuitState.set(CircuitBreakerState.HALF_OPEN);
-            log.info("Circuit breaker transitioning from OPEN to HALF_OPEN — probing Kafka");
-        }
-
-        // 2. Publish due rows.
-        java.sql.Timestamp now = java.sql.Timestamp.from(Instant.now());
-        List<EventOutbox> due = outboxRepo.findPendingDueForUpdate(now, batchSize);
-
-        boolean anyPublished = false;
-        boolean anyFailed = false;
-        for (EventOutbox row : due) {
-            try {
-                eventTransport.publish(rowToEvent(row));
-                Timestamp publishedAt = Timestamp.from(Instant.now());
-                outboxRepo.markPublished(row.getOutboxId(), publishedAt);
-                anyPublished = true;
-                log.debug("Published outbox row {} ({})", row.getOutboxId(), row.getEventType());
-            } catch (Exception e) {
-                int attempts = (row.getAttempts() == null ? 0 : row.getAttempts()) + 1;
-                String error = e.getMessage() != null ? e.getMessage() : e.getClass().getName();
-                long backoffMs = backoffMs(attempts);
-                Timestamp nextRetryAt = Timestamp.from(Instant.now().plusMillis(backoffMs));
-                if (attempts >= maxAttempts) {
-                    Timestamp failedAt = Timestamp.from(Instant.now());
-                    outboxRepo.markFailed(row.getOutboxId(), attempts, error, failedAt, nextRetryAt);
-                    log.error("Outbox row {} ({}) gave up after {} attempts — it is now FAILED",
-                            row.getOutboxId(), row.getEventType(), attempts, e);
-                } else {
-                    outboxRepo.markFailed(row.getOutboxId(), attempts, error, null, nextRetryAt);
-                    log.warn("Outbox row {} ({}) failed on attempt {} — next retry in {}ms",
-                            row.getOutboxId(), row.getEventType(), attempts, backoffMs, e);
+            if (state == CircuitBreakerState.OPEN) {
+                long elapsed = System.currentTimeMillis() - circuitOpenedAt;
+                if (elapsed < circuitBreakerTimeoutMs) {
+                    // Still open. Push all pending rows' retry times into the
+                    // future and sleep until the circuit breaker timeout.
+                    pushPendingRetryTimes(circuitBreakerTimeoutMs - elapsed);
+                    return circuitBreakerTimeoutMs - elapsed;
                 }
-                anyFailed = true;
-                recordFailure(row, e);
+                // Timeout expired — try one probe.
+                circuitState.set(CircuitBreakerState.HALF_OPEN);
+                log.info("Circuit breaker transitioning from OPEN to HALF_OPEN — probing Kafka");
             }
-        }
 
-        // 3. Update circuit breaker state.
-        if (anyFailed && !anyPublished && circuitState.get() == CircuitBreakerState.HALF_OPEN) {
-            // Probe failed — re-open with a doubled timeout.
-            circuitBreakerTimeoutMs = Math.min(circuitBreakerTimeoutMs * 2, MAX_CIRCUIT_BREAKER_TIMEOUT_MS);
-            circuitState.set(CircuitBreakerState.OPEN);
-            circuitOpenedAt = System.currentTimeMillis();
-            consecutiveFailures.set(0);
-            log.warn("Circuit breaker re-opened — Kafka is still down. Next probe in {}ms",
-                    circuitBreakerTimeoutMs);
-        } else if (anyFailed) {
-            int failures = consecutiveFailures.incrementAndGet();
-            if (failures >= CIRCUIT_BREAKER_THRESHOLD && circuitState.get() == CircuitBreakerState.CLOSED) {
+            // 2. Publish due rows.
+            java.sql.Timestamp now = java.sql.Timestamp.from(Instant.now());
+            List<EventOutbox> due = outboxRepo.findPendingDueForUpdate(now, batchSize);
+
+            boolean anyPublished = false;
+            boolean anyFailed = false;
+            for (EventOutbox row : due) {
+                try {
+                    eventTransport.publish(rowToEvent(row));
+                    Timestamp publishedAt = Timestamp.from(Instant.now());
+                    outboxRepo.markPublished(row.getOutboxId(), publishedAt);
+                    anyPublished = true;
+                    log.debug("Published outbox row {} ({})", row.getOutboxId(), row.getEventType());
+                } catch (Exception e) {
+                    int attempts = (row.getAttempts() == null ? 0 : row.getAttempts()) + 1;
+                    String error = e.getMessage() != null ? e.getMessage() : e.getClass().getName();
+                    long backoffMs = backoffMs(attempts);
+                    Timestamp nextRetryAt = Timestamp.from(Instant.now().plusMillis(backoffMs));
+                    if (attempts >= maxAttempts) {
+                        Timestamp failedAt = Timestamp.from(Instant.now());
+                        outboxRepo.markFailed(row.getOutboxId(), attempts, error, failedAt, nextRetryAt);
+                        log.error("Outbox row {} ({}) gave up after {} attempts — it is now FAILED",
+                                row.getOutboxId(), row.getEventType(), attempts, e);
+                    } else {
+                        outboxRepo.markFailed(row.getOutboxId(), attempts, error, null, nextRetryAt);
+                        log.warn("Outbox row {} ({}) failed on attempt {} — next retry in {}ms",
+                                row.getOutboxId(), row.getEventType(), attempts, backoffMs, e);
+                    }
+                    anyFailed = true;
+                    recordFailure(row, e);
+                }
+            }
+
+            // 3. Update circuit breaker state.
+            if (anyFailed && !anyPublished && circuitState.get() == CircuitBreakerState.HALF_OPEN) {
+                // Probe failed — re-open with a doubled timeout.
+                circuitBreakerTimeoutMs = Math.min(circuitBreakerTimeoutMs * 2, MAX_CIRCUIT_BREAKER_TIMEOUT_MS);
                 circuitState.set(CircuitBreakerState.OPEN);
                 circuitOpenedAt = System.currentTimeMillis();
-                log.warn("Circuit breaker tripped after {} consecutive failures — Kafka is assumed down. "
-                        + "Next probe in {}ms", failures, circuitBreakerTimeoutMs);
+                consecutiveFailures.set(0);
+                log.warn("Circuit breaker re-opened — Kafka is still down. Next probe in {}ms",
+                        circuitBreakerTimeoutMs);
+            } else if (anyFailed) {
+                int failures = consecutiveFailures.incrementAndGet();
+                if (failures >= CIRCUIT_BREAKER_THRESHOLD && circuitState.get() == CircuitBreakerState.CLOSED) {
+                    circuitState.set(CircuitBreakerState.OPEN);
+                    circuitOpenedAt = System.currentTimeMillis();
+                    log.warn("Circuit breaker tripped after {} consecutive failures — Kafka is assumed down. "
+                            + "Next probe in {}ms", failures, circuitBreakerTimeoutMs);
+                }
+            } else if (anyPublished) {
+                consecutiveFailures.set(0);
+                if (circuitState.get() == CircuitBreakerState.HALF_OPEN) {
+                    circuitState.set(CircuitBreakerState.CLOSED);
+                    circuitBreakerTimeoutMs = INITIAL_CIRCUIT_BREAKER_TIMEOUT_MS;
+                    log.info("Circuit breaker closed — Kafka is back");
+                }
             }
-        } else if (anyPublished) {
-            consecutiveFailures.set(0);
-            if (circuitState.get() == CircuitBreakerState.HALF_OPEN) {
-                circuitState.set(CircuitBreakerState.CLOSED);
-                circuitBreakerTimeoutMs = INITIAL_CIRCUIT_BREAKER_TIMEOUT_MS;
-                log.info("Circuit breaker closed — Kafka is back");
+
+            // 4. Re-arm failed rows that are old enough.
+            if (replayEnabled) {
+                rearmFailed();
             }
-        }
 
-        // 4. Re-arm failed rows that are old enough.
-        if (replayEnabled) {
-            rearmFailed();
-        }
+            // 5. Purge expired failed rows.
+            purgeFailed();
 
-        // 5. Purge expired failed rows.
-        purgeFailed();
-
-        // 6. Compute next wake-up time.
-        if (anyPublished || anyFailed) {
-            return 1000L; // There was work; check again soon.
-        }
-        // Idle: find the earliest due time.
-        Timestamp earliest = outboxRepo.findEarliestPendingRetryAt();
-        if (earliest == null) {
-            return (long) MAX_IDLE_SLEEP_MS; // Nothing pending — sleep for a while.
-        }
-        long delayMs = earliest.getTime() - System.currentTimeMillis();
-        if (delayMs < 0) {
-            delayMs = 0;
-        }
-        return Math.min(delayMs, MAX_IDLE_SLEEP_MS);
+            // 6. Compute next wake-up time.
+            if (anyPublished || anyFailed) {
+                return 1000L; // There was work; check again soon.
+            }
+            // Idle: find the earliest due time.
+            Timestamp earliest = outboxRepo.findEarliestPendingRetryAt();
+            if (earliest == null) {
+                return (long) MAX_IDLE_SLEEP_MS; // Nothing pending — sleep for a while.
+            }
+            long delayMs = earliest.getTime() - System.currentTimeMillis();
+            if (delayMs < 0) {
+                delayMs = 0;
+            }
+            return Math.min(delayMs, MAX_IDLE_SLEEP_MS);
         });
     }
 

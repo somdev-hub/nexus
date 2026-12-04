@@ -1,16 +1,14 @@
 package com.nexus.core.controller;
 
+import com.nexus.core.annotation.LogActivity;
+import com.nexus.core.payload.FreightInvoiceDto;
+import com.nexus.core.service.interfaces.FreightInvoiceService;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import com.nexus.core.annotation.LogActivity;
-import com.nexus.core.payload.FreightInvoiceDto;
-import com.nexus.core.service.interfaces.FreightInvoiceService;
-
-import lombok.RequiredArgsConstructor;
 
 import java.math.BigDecimal;
 import java.sql.Date;
@@ -70,8 +68,8 @@ public class FreightInvoiceController {
     @PutMapping("/{id}/status")
     @LogActivity("Transition Freight Invoice Status")
     public ResponseEntity<?> transitionStatus(@PathVariable Long id,
-            @RequestParam String newStatus,
-            @RequestBody(required = false) Map<String, Object> params) {
+                                              @RequestParam String newStatus,
+                                              @RequestBody(required = false) Map<String, Object> params) {
         return freightInvoiceService.transitionStatus(id, newStatus, params);
     }
 
@@ -102,8 +100,8 @@ public class FreightInvoiceController {
     @PostMapping("/{id}/discrepancy")
     @LogActivity("Record Freight Invoice Discrepancy")
     public ResponseEntity<?> recordDiscrepancy(@PathVariable Long id,
-            @RequestParam String reason,
-            @RequestParam BigDecimal amount) {
+                                               @RequestParam String reason,
+                                               @RequestParam BigDecimal amount) {
         return freightInvoiceService.recordDiscrepancy(id, reason, amount);
     }
 }

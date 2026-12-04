@@ -7,11 +7,11 @@ package com.nexus.core.exception;
  */
 public class OrganizationContextException extends RuntimeException {
 
-	public OrganizationContextException(String message) {
-		super(message);
-	}
+    public OrganizationContextException(String message) {
+        super(message);
+    }
 
-	public OrganizationContextException(String message, Throwable cause) {
-		super(message, cause);
-	}
+    public OrganizationContextException(String message, Throwable cause) {
+        super(message, cause);
+    }
 }

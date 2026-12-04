@@ -1,24 +1,18 @@
 package com.nexus.core.service.implementations;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.stream.Collectors;
-
+import com.nexus.core.repository.*;
+import com.nexus.core.security.OrganizationContextHolder;
+import com.nexus.core.service.interfaces.SupplierAnalyticsService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.nexus.core.repository.ConsignmentStockRepo;
-import com.nexus.core.repository.ProductionCapacityRepo;
-import com.nexus.core.repository.PurchaseOrderRepo;
-import com.nexus.core.repository.SupplierCatalogRepo;
-import com.nexus.core.repository.SupplierQuotationRepo;
-import com.nexus.core.security.OrganizationContextHolder;
-import com.nexus.core.service.interfaces.SupplierAnalyticsService;
-
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -94,7 +88,8 @@ public class SupplierAnalyticsServiceImpl implements SupplierAnalyticsService {
 
     private boolean isSupplierOrder(com.nexus.core.model.entities.PurchaseOrder po, Long orgId) {
         if (po.getSupplierOrg() != null && po.getSupplierOrg().getAccountId().equals(orgId)) return true;
-        if (po.getPartnership() != null && po.getPartnership().getSecondaryOrg() != null && po.getPartnership().getSecondaryOrg().getAccountId().equals(orgId)) return true;
+        if (po.getPartnership() != null && po.getPartnership().getSecondaryOrg() != null && po.getPartnership().getSecondaryOrg().getAccountId().equals(orgId))
+            return true;
         return false;
     }
 }

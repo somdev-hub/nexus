@@ -1,13 +1,5 @@
 package com.nexus.core.service.implementations;
 
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
-
-import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.nexus.core.model.entities.Invoice;
 import com.nexus.core.model.entities.PurchaseOrder;
 import com.nexus.core.model.enums.InvoiceStatus;
@@ -15,9 +7,15 @@ import com.nexus.core.repository.InvoiceRepo;
 import com.nexus.core.repository.PurchaseOrderRepo;
 import com.nexus.core.security.OrganizationContextHolder;
 import com.nexus.core.service.interfaces.SupplierAccountHealthService;
-
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -51,7 +49,7 @@ public class SupplierAccountHealthServiceImpl implements SupplierAccountHealthSe
         String creditUtilization = totalOrderValue > 100000 ? "HIGH" : totalOrderValue > 50000 ? "MEDIUM" : "LOW";
 
         // order pattern: orders per month approximation
-        var recentOrders = orders.stream().filter(po -> po.getCreatedAt() != null && po.getCreatedAt().after(new java.sql.Timestamp(System.currentTimeMillis() - 30L*24*60*60*1000))).count();
+        var recentOrders = orders.stream().filter(po -> po.getCreatedAt() != null && po.getCreatedAt().after(new java.sql.Timestamp(System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000))).count();
 
         java.util.HashMap<String, Object> map = new java.util.HashMap<>();
         map.put("buyerOrgId", buyerOrgId);
@@ -93,7 +91,7 @@ public class SupplierAccountHealthServiceImpl implements SupplierAccountHealthSe
         if (allHealth == null || allHealth.isEmpty()) {
             return ResponseEntity.ok(Map.of("totalCustomers", 0, "avgPaymentScore", 0));
         }
-        double avgScore = allHealth.stream().mapToDouble(m -> ((Number)m.get("paymentBehaviorScore")).doubleValue()).average().orElse(0);
+        double avgScore = allHealth.stream().mapToDouble(m -> ((Number) m.get("paymentBehaviorScore")).doubleValue()).average().orElse(0);
         return ResponseEntity.ok(Map.of("totalCustomers", allHealth.size(), "avgPaymentScore", avgScore));
     }
 }

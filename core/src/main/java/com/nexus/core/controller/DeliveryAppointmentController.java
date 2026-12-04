@@ -1,15 +1,13 @@
 package com.nexus.core.controller;
 
+import com.nexus.core.annotation.LogActivity;
+import com.nexus.core.payload.DeliveryAppointmentDto;
+import com.nexus.core.service.interfaces.DeliveryAppointmentService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import com.nexus.core.annotation.LogActivity;
-import com.nexus.core.payload.DeliveryAppointmentDto;
-import com.nexus.core.service.interfaces.DeliveryAppointmentService;
-
-import lombok.RequiredArgsConstructor;
 
 import java.sql.Timestamp;
 import java.util.Map;
@@ -57,8 +55,8 @@ public class DeliveryAppointmentController {
     @PutMapping("/{id}/status")
     @LogActivity("Transition Delivery Appointment Status")
     public ResponseEntity<?> transitionStatus(@PathVariable Long id,
-            @RequestParam String newStatus,
-            @RequestBody(required = false) Map<String, Object> params) {
+                                              @RequestParam String newStatus,
+                                              @RequestBody(required = false) Map<String, Object> params) {
         return deliveryAppointmentService.transitionStatus(id, newStatus, params);
     }
 

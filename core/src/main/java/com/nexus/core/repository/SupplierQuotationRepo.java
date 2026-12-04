@@ -6,8 +6,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
 import java.sql.Date;
 import java.util.Optional;
+
 public interface SupplierQuotationRepo extends JpaRepository<SupplierQuotation, Long> {
 
     Optional<SupplierQuotation> findByQuotationIdAndSupplierOrgAccountId(Long quotationId, Long orgId);

@@ -15,12 +15,12 @@ import org.springframework.web.bind.annotation.*;
 @CrossOrigin(origins = "*", allowedHeaders = "*")
 public class PermissionController {
 
-  private final PermissionService permissionService;
+    private final PermissionService permissionService;
 
-  @LogActivity("Grant Permission to Role")
-  @PostMapping(value = "/grant")
-  public ResponseEntity<?> grantPermissionToRole(
-      @RequestBody GrantPermissionDto grantPermissionDto) {
-    return permissionService.grantPermission(grantPermissionDto);
-  }
+    @LogActivity("Grant Permission to Role")
+    @PostMapping(value = "/grant")
+    public ResponseEntity<?> grantPermissionToRole(
+            @RequestBody GrantPermissionDto grantPermissionDto) {
+        return permissionService.grantPermission(grantPermissionDto);
+    }
 }

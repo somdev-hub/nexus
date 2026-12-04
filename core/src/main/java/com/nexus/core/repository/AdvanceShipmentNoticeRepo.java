@@ -1,14 +1,13 @@
 package com.nexus.core.repository;
 
-import java.util.List;
-
+import com.nexus.core.model.entities.AdvanceShipmentNotice;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import com.nexus.core.model.entities.AdvanceShipmentNotice;
+import java.util.List;
 
 public interface AdvanceShipmentNoticeRepo extends JpaRepository<AdvanceShipmentNotice, Long> {
 

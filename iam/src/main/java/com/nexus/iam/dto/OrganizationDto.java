@@ -13,32 +13,32 @@ import java.sql.Timestamp;
 @AllArgsConstructor
 public class OrganizationDto {
 
-  @JsonProperty(value = "orgId")
-  private Long id;
+    @JsonProperty(value = "orgId")
+    private Long id;
 
-  private String orgName;
+    private String orgName;
 
-  private OrgType orgType;
+    private OrgType orgType;
 
-  private Double trustScore;
+    private Double trustScore;
 
-  private Timestamp createdAt;
+    private Timestamp createdAt;
 
-  private String orgEmail;
+    private String orgEmail;
 
-  private String orgPhone;
+    private String orgPhone;
 
-  private String addressLine1;
+    private String addressLine1;
 
-  private String addressLine2;
+    private String addressLine2;
 
-  private String city;
+    private String city;
 
-  private String state;
+    private String state;
 
-  private String pinCode;
+    private String pinCode;
 
-  private String country;
+    private String country;
 
-  private String defaultCurrency;
+    private String defaultCurrency;
 }

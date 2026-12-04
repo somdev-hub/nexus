@@ -1,9 +1,9 @@
 package com.nexus.core.service.implementations;
 
+import com.nexus.core.exception.ResourceNotFoundException;
 import com.nexus.core.model.entities.Material;
 import com.nexus.core.model.entities.ProductVariant;
 import com.nexus.core.model.entities.SupplierCatalog;
-import com.nexus.core.exception.ResourceNotFoundException;
 import com.nexus.core.payload.ProductVariantDto;
 import com.nexus.core.repository.MaterialRepo;
 import com.nexus.core.repository.ProductVariantRepo;
@@ -63,8 +63,11 @@ public class ProductVariantServiceImpl implements ProductVariantService {
         Long orgId = OrganizationContextHolder.requireOrganizationId();
         ProductVariant.VariantType vt = null;
         if (variantType != null && !variantType.isBlank()) {
-            try { vt = ProductVariant.VariantType.valueOf(variantType.toUpperCase()); }
-            catch (IllegalArgumentException e) { return ResponseEntity.badRequest().body(java.util.Map.of("error", "Invalid variantType: " + variantType)); }
+            try {
+                vt = ProductVariant.VariantType.valueOf(variantType.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                return ResponseEntity.badRequest().body(java.util.Map.of("error", "Invalid variantType: " + variantType));
+            }
         }
         Page<ProductVariant> page = variantRepo.findByOrgWithFilters(orgId, catalogId, vt, bomMaterialId, pageable);
         Page<ProductVariantDto> dtoPage = page.map(this::mapToDto);

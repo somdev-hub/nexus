@@ -6,19 +6,19 @@ import java.sql.Timestamp;
 
 @Data
 public class DeductionDto {
-  private Long deductionId;
+    private Long deductionId;
 
-  private String deductionType;
+    private String deductionType;
 
-  private Double amount;
+    private Double amount;
 
-  private String description;
+    private String description;
 
-  private Double percentageOfSalary;
+    private Double percentageOfSalary;
 
-  private Timestamp issuedOn;
+    private Timestamp issuedOn;
 
-  private Timestamp updatedOn;
+    private Timestamp updatedOn;
 
-  private Timestamp expiresOn;
+    private Timestamp expiresOn;
 }

@@ -28,7 +28,7 @@ public interface EventOutboxRepo extends JpaRepository<EventOutbox, Long> {
     @Query(value = "SELECT * FROM core.t_event_outbox WHERE status = 'PENDING' AND (next_retry_at IS NULL OR next_retry_at <= :now) ORDER BY next_retry_at ASC LIMIT :limit FOR UPDATE SKIP LOCKED",
             nativeQuery = true)
     List<EventOutbox> findPendingDueForUpdate(@Param("now") java.sql.Timestamp now,
-                                             @Param("limit") int limit);
+                                              @Param("limit") int limit);
 
     /**
      * The earliest instant at which a pending row becomes due. Used by the
@@ -76,8 +76,8 @@ public interface EventOutboxRepo extends JpaRepository<EventOutbox, Long> {
     @Modifying
     @Query("UPDATE EventOutbox e SET e.status = com.nexus.core.event.outbox.OutboxStatus.FAILED, e.attempts = :attempts, e.lastError = :lastError, e.failedAt = :failedAt, e.nextRetryAt = :nextRetryAt WHERE e.outboxId = :outboxId")
     int markFailed(@Param("outboxId") Long outboxId, @Param("attempts") int attempts,
-                  @Param("lastError") String lastError, @Param("failedAt") java.sql.Timestamp failedAt,
-                  @Param("nextRetryAt") java.sql.Timestamp nextRetryAt);
+                   @Param("lastError") String lastError, @Param("failedAt") java.sql.Timestamp failedAt,
+                   @Param("nextRetryAt") java.sql.Timestamp nextRetryAt);
 
     /**
      * Re-arm a failed row for another attempt.

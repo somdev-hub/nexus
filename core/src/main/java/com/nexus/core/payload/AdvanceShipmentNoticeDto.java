@@ -1,11 +1,11 @@
 package com.nexus.core.payload;
 
-import java.sql.Timestamp;
-
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import java.sql.Timestamp;
 
 @Data
 @Builder
@@ -27,7 +27,9 @@ public class AdvanceShipmentNoticeDto {
 
     private Long shipmentId;
 
-    /** Core shipments use CONSIGNMENT_FILL / VMI_REPLENISHMENT; PO shipments leave this null. */
+    /**
+     * Core shipments use CONSIGNMENT_FILL / VMI_REPLENISHMENT; PO shipments leave this null.
+     */
     private String referenceType;
 
     private Long referenceId;
@@ -56,7 +58,9 @@ public class AdvanceShipmentNoticeDto {
     // was actually sent, how, and when it lands). Sourced from the linked
     // shipment + PO totals at read time; nothing duplicated at rest. ---
 
-    /** Carrier shipment reference, e.g. SHP-…. */
+    /**
+     * Carrier shipment reference, e.g. SHP-….
+     */
     private String shipmentNumber;
 
     private String shipmentStatus;
@@ -73,13 +77,19 @@ public class AdvanceShipmentNoticeDto {
 
     private String deliveryDate;
 
-    /** Total units ordered across the PO lines. */
+    /**
+     * Total units ordered across the PO lines.
+     */
     private Double orderedQuantity;
 
-    /** Units loaded on this truck (ordered total minus backorder). */
+    /**
+     * Units loaded on this truck (ordered total minus backorder).
+     */
     private Double shippedQuantity;
 
-    /** Units still pending after this dispatch. */
+    /**
+     * Units still pending after this dispatch.
+     */
     private Double backorderedQuantity;
 
     private Integer totalPackages;

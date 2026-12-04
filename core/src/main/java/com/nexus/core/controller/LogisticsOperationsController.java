@@ -9,15 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
@@ -58,8 +50,8 @@ public class LogisticsOperationsController {
     @PutMapping("/consolidation/{id}/status")
     @LogActivity("Transition Consolidation Group Status")
     public ResponseEntity<?> transitionGroupStatus(@PathVariable Long id,
-            @RequestParam String newStatus,
-            @RequestBody(required = false) Map<String, Object> params) {
+                                                   @RequestParam String newStatus,
+                                                   @RequestBody(required = false) Map<String, Object> params) {
         return operationsService.transitionGroupStatus(id, newStatus, params);
     }
 
@@ -111,7 +103,7 @@ public class LogisticsOperationsController {
     @PutMapping("/capacity/{id}/extend-for-partnership")
     @LogActivity("Extend Capacity For Long-Term Partnership")
     public ResponseEntity<?> extendCapacityForPartnership(@PathVariable Long id,
-            @RequestBody Map<String, Object> body) {
+                                                          @RequestBody Map<String, Object> body) {
         return operationsService.extendCapacityForPartnership(id, body);
     }
 

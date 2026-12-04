@@ -1,18 +1,12 @@
 package com.nexus.core.model.entities;
 
-import java.math.BigDecimal;
-import java.sql.Timestamp;
-
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
+
+import java.math.BigDecimal;
+import java.sql.Timestamp;
 
 /**
  * One LONG_TERM billing window for a partnership. Windows anchor on the
@@ -26,36 +20,40 @@ import lombok.ToString;
 @EqualsAndHashCode(callSuper = true)
 @ToString(callSuper = true)
 @Table(name = "t_logistics_billing_cycles", schema = "core", uniqueConstraints = {
-		@UniqueConstraint(name = "uk_billcycle_pship_start", columnNames = { "partnershipId", "cycleStart" })
+        @UniqueConstraint(name = "uk_billcycle_pship_start", columnNames = {"partnershipId", "cycleStart"})
 })
 public class LogisticsBillingCycle extends BaseEntity {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	private Long cycleDbId;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long cycleDbId;
 
-	private Long partnershipId;
+    private Long partnershipId;
 
-	/** Human window id, e.g. 2026-09 or 2026-09-W3. */
-	private String cycleId;
+    /**
+     * Human window id, e.g. 2026-09 or 2026-09-W3.
+     */
+    private String cycleId;
 
-	private String frequency;
+    private String frequency;
 
-	private Timestamp cycleStart;
+    private Timestamp cycleStart;
 
-	private Timestamp cycleEnd;
+    private Timestamp cycleEnd;
 
-	/** OPEN, CLOSED, PAID. */
-	private String status = "OPEN";
+    /**
+     * OPEN, CLOSED, PAID.
+     */
+    private String status = "OPEN";
 
-	@Column(precision = 19, scale = 4)
-	private BigDecimal baseTotal = BigDecimal.ZERO;
+    @Column(precision = 19, scale = 4)
+    private BigDecimal baseTotal = BigDecimal.ZERO;
 
-	@Column(precision = 19, scale = 4)
-	private BigDecimal penaltyAmount = BigDecimal.ZERO;
+    @Column(precision = 19, scale = 4)
+    private BigDecimal penaltyAmount = BigDecimal.ZERO;
 
-	@Column(precision = 19, scale = 4)
-	private BigDecimal paidAmount = BigDecimal.ZERO;
+    @Column(precision = 19, scale = 4)
+    private BigDecimal paidAmount = BigDecimal.ZERO;
 
-	private Boolean penaltyApplied = false;
+    private Boolean penaltyApplied = false;
 }

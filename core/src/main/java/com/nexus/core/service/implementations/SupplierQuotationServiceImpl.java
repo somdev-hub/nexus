@@ -1,20 +1,11 @@
 package com.nexus.core.service.implementations;
 
-import com.nexus.core.model.entities.Account;
-import com.nexus.core.model.entities.QuotationLineItem;
-import com.nexus.core.model.entities.SupplierCatalog;
-import com.nexus.core.model.entities.SupplierDigitalAsset;
-import com.nexus.core.model.entities.SupplierQuotation;
 import com.nexus.core.exception.ResourceNotFoundException;
 import com.nexus.core.exception.ValidationException;
+import com.nexus.core.model.entities.*;
 import com.nexus.core.payload.QuotationLineItemDto;
 import com.nexus.core.payload.SupplierQuotationDto;
-import com.nexus.core.repository.AccountRepository;
-import com.nexus.core.repository.SupplierCatalogRepo;
-import com.nexus.core.repository.SupplierDigitalAssetRepo;
-import com.nexus.core.repository.ProductVariantRepo;
-import com.nexus.core.repository.SupplierPriceTierRepo;
-import com.nexus.core.repository.SupplierQuotationRepo;
+import com.nexus.core.repository.*;
 import com.nexus.core.security.OrganizationContextHolder;
 import com.nexus.core.service.interfaces.SupplierQuotationService;
 import lombok.RequiredArgsConstructor;
@@ -71,7 +62,7 @@ public class SupplierQuotationServiceImpl implements SupplierQuotationService {
         }
 
         SupplierQuotation q = new SupplierQuotation();
-        q.setQuotationNumber("QT-" + System.currentTimeMillis() + "-" + (int)(Math.random()*1000));
+        q.setQuotationNumber("QT-" + System.currentTimeMillis() + "-" + (int) (Math.random() * 1000));
         q.setSupplierOrg(supplierOrg);
         q.setBuyerOrg(buyerOrg);
         q.setStatus(SupplierQuotation.QuotationStatus.DRAFT);
@@ -138,8 +129,11 @@ public class SupplierQuotationServiceImpl implements SupplierQuotationService {
         Long orgId = OrganizationContextHolder.requireOrganizationId();
         SupplierQuotation.QuotationStatus st = null;
         if (status != null && !status.isBlank()) {
-            try { st = SupplierQuotation.QuotationStatus.valueOf(status.toUpperCase()); }
-            catch (IllegalArgumentException e) { return ResponseEntity.badRequest().body(Map.of("error", "Invalid status: " + status)); }
+            try {
+                st = SupplierQuotation.QuotationStatus.valueOf(status.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Invalid status: " + status));
+            }
         }
         Page<SupplierQuotation> page = quotationRepo.findByOrgWithFilters(orgId, st, buyerOrgId, quotationNumber, validFrom, validTo, pageable);
         Page<SupplierQuotationDto> dtoPage = page.map(this::mapToDto);
@@ -198,8 +192,11 @@ public class SupplierQuotationServiceImpl implements SupplierQuotationService {
         SupplierQuotation q = quotationRepo.findByQuotationIdAndSupplierOrgAccountId(id, orgId)
                 .orElseThrow(() -> new ResourceNotFoundException("SupplierQuotation", "quotationId", id));
         SupplierQuotation.QuotationStatus target;
-        try { target = SupplierQuotation.QuotationStatus.valueOf(newStatus.toUpperCase()); }
-        catch (IllegalArgumentException e) { return ResponseEntity.badRequest().body(Map.of("error", "Invalid status: " + newStatus)); }
+        try {
+            target = SupplierQuotation.QuotationStatus.valueOf(newStatus.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Invalid status: " + newStatus));
+        }
         // Acceptance is a retailer-only action via acceptAsBuyer: the supplier
         // must not be able to accept its own quotation through a generic
         // status transition.
@@ -244,14 +241,14 @@ public class SupplierQuotationServiceImpl implements SupplierQuotationService {
         }).toList();
         for (QuotationLineItemDto liDto : lineItems) {
             QuotationLineItem li = new QuotationLineItem();
-                if (liDto.getCatalogId() != null) {
-                    SupplierCatalog catalog = catalogRepo.findByCatalogIdAndSupplierOrgAccountId(liDto.getCatalogId(), orgId)
-                            .orElseThrow(() -> new ResourceNotFoundException("SupplierCatalog", "catalogId", liDto.getCatalogId()));
-                    li.setCatalog(catalog);
-                }
-                resolveLineAsset(li, liDto.getCatalogId() != null ? li.getCatalog() : null, liDto, orgId);
-                resolveLineTier(li, liDto.getCatalogId() != null ? li.getCatalog() : null, liDto, orgId);
-                resolveLineVariant(li, liDto.getCatalogId() != null ? li.getCatalog() : null, liDto, orgId);
+            if (liDto.getCatalogId() != null) {
+                SupplierCatalog catalog = catalogRepo.findByCatalogIdAndSupplierOrgAccountId(liDto.getCatalogId(), orgId)
+                        .orElseThrow(() -> new ResourceNotFoundException("SupplierCatalog", "catalogId", liDto.getCatalogId()));
+                li.setCatalog(catalog);
+            }
+            resolveLineAsset(li, liDto.getCatalogId() != null ? li.getCatalog() : null, liDto, orgId);
+            resolveLineTier(li, liDto.getCatalogId() != null ? li.getCatalog() : null, liDto, orgId);
+            resolveLineVariant(li, liDto.getCatalogId() != null ? li.getCatalog() : null, liDto, orgId);
             li.setDescription(liDto.getDescription());
             li.setQuantity(liDto.getQuantity());
             li.setUnitPrice(liDto.getUnitPrice());
@@ -290,7 +287,8 @@ public class SupplierQuotationServiceImpl implements SupplierQuotationService {
 
     @Override
     @Transactional(readOnly = true)
-    public ResponseEntity<?> getSummary() {        Long orgId = OrganizationContextHolder.requireOrganizationId();
+    public ResponseEntity<?> getSummary() {
+        Long orgId = OrganizationContextHolder.requireOrganizationId();
         var all = quotationRepo.findByOrgWithFilters(orgId, null, null, null, null, null, org.springframework.data.domain.Pageable.unpaged()).getContent();
         long draft = all.stream().filter(q -> q.getStatus() == SupplierQuotation.QuotationStatus.DRAFT).count();
         long sent = all.stream().filter(q -> q.getStatus() == SupplierQuotation.QuotationStatus.SENT).count();
@@ -309,8 +307,11 @@ public class SupplierQuotationServiceImpl implements SupplierQuotationService {
         // (e.g. ACCEPTED history) is still honoured when provided.
         SupplierQuotation.QuotationStatus st = SupplierQuotation.QuotationStatus.SENT;
         if (status != null && !status.isBlank()) {
-            try { st = SupplierQuotation.QuotationStatus.valueOf(status.toUpperCase()); }
-            catch (IllegalArgumentException e) { return ResponseEntity.badRequest().body(Map.of("error", "Invalid status: " + status)); }
+            try {
+                st = SupplierQuotation.QuotationStatus.valueOf(status.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Invalid status: " + status));
+            }
         }
         var page = quotationRepo.findByBuyerOrgAccountIdAndStatus(orgId, st, pageable);
         return ResponseEntity.ok(page.map(this::mapToDto));
@@ -445,7 +446,7 @@ public class SupplierQuotationServiceImpl implements SupplierQuotationService {
      * belong to that same catalog.
      */
     private void resolveLineVariant(QuotationLineItem li, SupplierCatalog catalog,
-            QuotationLineItemDto liDto, Long orgId) {
+                                    QuotationLineItemDto liDto, Long orgId) {
         if (liDto.getVariantId() == null) {
             li.setVariantId(null);
             return;
@@ -468,7 +469,7 @@ public class SupplierQuotationServiceImpl implements SupplierQuotationService {
      * belong to that same catalog.
      */
     private void resolveLineTier(QuotationLineItem li, SupplierCatalog catalog,
-            QuotationLineItemDto liDto, Long orgId) {
+                                 QuotationLineItemDto liDto, Long orgId) {
         if (liDto.getPriceTierId() == null) {
             li.setPriceTierId(null);
             return;
@@ -492,12 +493,12 @@ public class SupplierQuotationServiceImpl implements SupplierQuotationService {
      * single-asset link for backward compatibility.
      */
     private void resolveLineAsset(QuotationLineItem li, SupplierCatalog catalog,
-            QuotationLineItemDto liDto, Long orgId) {
+                                  QuotationLineItemDto liDto, Long orgId) {
         java.util.List<Long> ids = liDto.getDigitalAssetIds() != null
                 ? liDto.getDigitalAssetIds().stream()
-                        .filter(java.util.Objects::nonNull)
-                        .distinct()
-                        .collect(java.util.stream.Collectors.toList())
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .collect(java.util.stream.Collectors.toList())
                 : new java.util.ArrayList<>();
         if (ids.isEmpty() && liDto.getDigitalAssetId() != null) {
             ids = java.util.List.of(liDto.getDigitalAssetId());
@@ -523,7 +524,8 @@ public class SupplierQuotationServiceImpl implements SupplierQuotationService {
         li.setDigitalAssetIds(storedIds);
     }
 
-    private SupplierQuotationDto mapToDto(SupplierQuotation q) {        SupplierQuotationDto dto = modelMapper.map(q, SupplierQuotationDto.class);
+    private SupplierQuotationDto mapToDto(SupplierQuotation q) {
+        SupplierQuotationDto dto = modelMapper.map(q, SupplierQuotationDto.class);
         if (q.getSupplierOrg() != null) {
             dto.setSupplierOrgId(q.getSupplierOrg().getAccountId());
         }

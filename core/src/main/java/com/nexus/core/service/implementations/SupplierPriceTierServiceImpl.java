@@ -1,9 +1,9 @@
 package com.nexus.core.service.implementations;
 
+import com.nexus.core.exception.ResourceNotFoundException;
 import com.nexus.core.model.entities.SupplierCatalog;
 import com.nexus.core.model.entities.SupplierContract;
 import com.nexus.core.model.entities.SupplierPriceTier;
-import com.nexus.core.exception.ResourceNotFoundException;
 import com.nexus.core.payload.SupplierPriceTierDto;
 import com.nexus.core.repository.SupplierCatalogRepo;
 import com.nexus.core.repository.SupplierContractRepo;

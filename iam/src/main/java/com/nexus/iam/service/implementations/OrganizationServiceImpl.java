@@ -1,12 +1,31 @@
 package com.nexus.iam.service.implementations;
 
-import java.sql.Timestamp;
-import java.time.LocalDateTime;
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nexus.iam.config.CacheConfig;
+import com.nexus.iam.dto.LoginResponse;
+import com.nexus.iam.dto.OrganizationDirectoryDto;
+import com.nexus.iam.dto.OrganizationDto;
+import com.nexus.iam.dto.OrganizationFetchDto;
+import com.nexus.iam.dto.response.*;
+import com.nexus.iam.entities.*;
+import com.nexus.iam.exception.ResourceNotFoundException;
+import com.nexus.iam.exception.ServiceLevelException;
+import com.nexus.iam.properties.CmsWebConstants;
+import com.nexus.iam.properties.HrWebConstants;
+import com.nexus.iam.repository.DepartmentRepository;
+import com.nexus.iam.repository.OrganizationRepository;
+import com.nexus.iam.repository.RoleRepository;
+import com.nexus.iam.repository.UserRepository;
+import com.nexus.iam.security.AuthenticationUtil;
+import com.nexus.iam.service.interfaces.KeycloakAuthenticationService;
+import com.nexus.iam.service.interfaces.OrganizationService;
+import com.nexus.iam.utils.CommonUtils;
+import com.nexus.iam.utils.DataMapper;
+import com.nexus.iam.utils.RestService;
+import com.nexus.iam.utils.WebConstants;
+import lombok.RequiredArgsConstructor;
 import org.json.JSONArray;
 import org.jspecify.annotations.NonNull;
 import org.modelmapper.ModelMapper;
@@ -23,30 +42,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.ObjectUtils;
 import org.springframework.web.util.UriComponentsBuilder;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.nexus.iam.config.CacheConfig;
-import com.nexus.iam.dto.LoginResponse;
-import com.nexus.iam.dto.OrganizationDirectoryDto;
-import com.nexus.iam.dto.OrganizationDto;
-import com.nexus.iam.dto.OrganizationFetchDto;
-import com.nexus.iam.dto.response.*;
-import com.nexus.iam.entities.*;
-import com.nexus.iam.exception.ResourceNotFoundException;
-import com.nexus.iam.exception.ServiceLevelException;
-import com.nexus.iam.repository.DepartmentRepository;
-import com.nexus.iam.repository.OrganizationRepository;
-import com.nexus.iam.repository.RoleRepository;
-import com.nexus.iam.repository.UserRepository;
-import com.nexus.iam.security.AuthenticationUtil;
-import com.nexus.iam.service.interfaces.KeycloakAuthenticationService;
-import com.nexus.iam.service.interfaces.OrganizationService;import com.nexus.iam.properties.CmsWebConstants;
-import com.nexus.iam.properties.HrWebConstants;
-
-import com.nexus.iam.utils.*;
-
-import lombok.RequiredArgsConstructor;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -59,7 +60,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     private final WebConstants webConstants;
     private final CmsWebConstants cms;
     private final HrWebConstants hr;
-private final CommonUtils commonUtils;
+    private final CommonUtils commonUtils;
     private final RestService restService;
     private final KeycloakAuthenticationService keycloakAuthenticationService;
     private final DepartmentRepository departmentRepository;
@@ -652,8 +653,8 @@ private final CommonUtils commonUtils;
 
     @Override
     public ResponseEntity<?> getEmployeesAttendance(Long orgId, Long deptId, String date, Integer pageNo,
-            Integer pageOffset,
-            String authHeader) {
+                                                    Integer pageOffset,
+                                                    String authHeader) {
         if (ObjectUtils.isEmpty(orgId)) {
             throw new IllegalArgumentException("Organization ID is required");
         }
@@ -859,7 +860,7 @@ private final CommonUtils commonUtils;
 
     @Override
     public ResponseEntity<?> getPayrollEmployees(Long orgId, Long deptId, String role, Integer pageNo,
-            Integer pageOffset, String token) {
+                                                 Integer pageOffset, String token) {
         if (ObjectUtils.isEmpty(orgId)) {
             throw new IllegalArgumentException("Organization ID cannot be null");
         }
@@ -978,7 +979,7 @@ private final CommonUtils commonUtils;
 
     @Override
     public ResponseEntity<?> getProcessedPayrolls(Long orgId, Integer month, Integer year, Integer pageNo,
-            Integer pageOffset, String token) {
+                                                  Integer pageOffset, String token) {
         if (ObjectUtils.isEmpty(orgId)) {
             throw new IllegalArgumentException("Organization ID cannot be null");
         }
@@ -1165,7 +1166,7 @@ private final CommonUtils commonUtils;
 
     @Override
     public ResponseEntity<?> getManyHrRequests(Long orgId, String requestType, String status, Integer page,
-            Integer offset, String token) {
+                                               Integer offset, String token) {
         if (ObjectUtils.isEmpty(orgId)) {
             throw new IllegalArgumentException("Organization ID is required");
         }
@@ -1191,7 +1192,7 @@ private final CommonUtils commonUtils;
 
     @Override
     public ResponseEntity<?> takeActionOnHrRequest(Long requestId, String action, String resolutionRemarks,
-            String token) {
+                                                   String token) {
         if (ObjectUtils.isEmpty(requestId) || ObjectUtils.isEmpty(action)) {
             throw new IllegalArgumentException("Request ID and action are required");
         }
@@ -1312,7 +1313,7 @@ private final CommonUtils commonUtils;
 
     @Override
     public ResponseEntity<?> getTodayAppliedHrRequests(Long orgId, String status, Integer page, Integer offset,
-            String empName) {
+                                                       String empName) {
         if (ObjectUtils.isEmpty(orgId)) {
             throw new IllegalArgumentException("Organization ID is required");
         }

@@ -2,25 +2,28 @@ package com.nexus.iam.controller;
 
 import com.nexus.iam.annotation.LogActivity;
 import com.nexus.iam.dto.OrganizationFetchDto;
+import com.nexus.iam.properties.CmsWebConstants;
 import com.nexus.iam.service.interfaces.OrganizationService;
+import com.nexus.iam.utils.WebConstants;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
-
-import com.nexus.iam.utils.WebConstants;
 
 import java.net.ConnectException;
 import java.net.SocketTimeoutException;
 import java.util.List;
-import java.util.Map;import com.nexus.iam.properties.CmsWebConstants;
-
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -40,11 +43,14 @@ import java.util.stream.Collectors;
 @Slf4j
 public class NotificationAnalyticsProxyController {
 
-    private final RestTemplate restTemplate;
+    private static final MediaType JSON_ANY = MediaType.parseMediaType("application/*+json");
+
+    private final RestClient restClient;
     private final OrganizationService organizationService;
     private final WebConstants webConstants;
     private final CmsWebConstants cms;
-@LogActivity("Overview")
+
+    @LogActivity("Overview")
     @GetMapping("/overview")
     public ResponseEntity<Object> overview() {
         return proxy("/api/notifications/analytics/overview");
@@ -65,7 +71,9 @@ public class NotificationAnalyticsProxyController {
             String url = UriComponentsBuilder.fromUriString(cms.getCmsApiNotificationsAnalyticsByOrg())
                     .queryParam("page", page).queryParam("size", size)
                     .toUriString();
-            Object body = restTemplate.getForObject(url, Object.class);
+            Object body = restClient.get().uri(url)
+                    .accept(MediaType.APPLICATION_JSON, JSON_ANY)
+                    .retrieve().body(Object.class);
             if (body instanceof Map<?, ?> map) {
                 // Enrich org names in the paginated content
                 Object contentObj = map.get("content");
@@ -170,7 +178,9 @@ public class NotificationAnalyticsProxyController {
             String url = UriComponentsBuilder.fromUriString(cms.getCmsApiNotificationsAnalyticsTimeline())
                     .queryParam("page", page).queryParam("size", size)
                     .toUriString();
-            Object body = restTemplate.getForObject(url, Object.class);
+            Object body = restClient.get().uri(url)
+                    .accept(MediaType.APPLICATION_JSON, JSON_ANY)
+                    .retrieve().body(Object.class);
             if (body instanceof Map<?, ?> map) {
                 Object contentObj = map.get("content");
                 if (contentObj instanceof List<?> list) {
@@ -214,7 +224,9 @@ public class NotificationAnalyticsProxyController {
             String url = UriComponentsBuilder.fromUriString(cms.getCmsApiNotificationsAnalyticsTimeline())
                     .queryParam("limit", limit)
                     .toUriString();
-            Object body = restTemplate.getForObject(url, Object.class);
+            Object body = restClient.get().uri(url)
+                    .accept(MediaType.APPLICATION_JSON, JSON_ANY)
+                    .retrieve().body(Object.class);
             if (body instanceof List<?> list) {
                 List<Map<String, Object>> enriched = (List<Map<String, Object>>) (List<?>) list.stream().map(item -> {
                     if (item instanceof Map<?, ?> m) {
@@ -251,7 +263,9 @@ public class NotificationAnalyticsProxyController {
                 .path(path)
                 .toUriString();
         try {
-            Object body = restTemplate.getForObject(url, Object.class);
+            Object body = restClient.get().uri(url)
+                    .accept(MediaType.APPLICATION_JSON, JSON_ANY)
+                    .retrieve().body(Object.class);
             if (body == null) {
                 log.warn("CMS returned null body for {}", path);
                 return ResponseEntity.status(HttpStatus.NO_CONTENT).body(Map.of(

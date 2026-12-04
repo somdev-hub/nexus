@@ -1,17 +1,16 @@
 package com.nexus.iam.service.interfaces;
 
+import com.nexus.iam.dto.GrantPermissionDto;
 import org.springframework.http.ResponseEntity;
 
-import com.nexus.iam.dto.GrantPermissionDto;
-
 public interface PermissionService {
-  ResponseEntity<?> grantPermission(GrantPermissionDto grantPermissionDto);
+    ResponseEntity<?> grantPermission(GrantPermissionDto grantPermissionDto);
 
-  ResponseEntity<?> revokePermission(Long permissionId);
+    ResponseEntity<?> revokePermission(Long permissionId);
 
-  ResponseEntity<?> hasPermission(GrantPermissionDto grantPermissionDto);
+    ResponseEntity<?> hasPermission(GrantPermissionDto grantPermissionDto);
 
-  ResponseEntity<?> roleHasPermission(GrantPermissionDto grantPermissionDto);
+    ResponseEntity<?> roleHasPermission(GrantPermissionDto grantPermissionDto);
 
-  ResponseEntity<?> getAllowedActions(Long userId, String resourceName);
+    ResponseEntity<?> getAllowedActions(Long userId, String resourceName);
 }

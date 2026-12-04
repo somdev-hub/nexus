@@ -1,19 +1,12 @@
 package com.nexus.core.controller;
 
+import com.nexus.core.annotation.LogActivity;
+import com.nexus.core.service.interfaces.SupplierQuotationService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import com.nexus.core.annotation.LogActivity;
-import com.nexus.core.service.interfaces.SupplierQuotationService;
-
-import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * Retailer-facing quotation endpoints (exact contract paths).
@@ -29,7 +22,7 @@ public class QuotationController {
     @GetMapping("/by-buyer")
     @LogActivity("Get Quotations by Buyer")
     public ResponseEntity<?> getByBuyer(@RequestParam(required = false) String status,
-            @PageableDefault(size = 20) Pageable pageable) {
+                                        @PageableDefault(size = 20) Pageable pageable) {
         return quotationService.getByBuyer(status, pageable);
     }
 

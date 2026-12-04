@@ -5,9 +5,14 @@ import com.fasterxml.jackson.annotation.PropertyAccessor;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.jsontype.impl.LaissezFaireSubTypeValidator;
 import com.nexus.cms.chat.config.RedisMessageSubscriber;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
+import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
+import org.springframework.data.redis.connection.lettuce.LettuceClientConfiguration;
+import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.listener.PatternTopic;
 import org.springframework.data.redis.listener.RedisMessageListenerContainer;
@@ -15,21 +20,78 @@ import org.springframework.data.redis.serializer.JacksonJsonRedisSerializer;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 import org.springframework.session.data.redis.config.annotation.web.http.EnableRedisHttpSession;
 
+import java.time.Duration;
+
 /**
- * Redis Configuration for Chat System
+ * Redis Configuration for Chat System with SSL/TLS and Password Authentication
  *
- * Uses Redis for:
+ * <p>Uses Redis for:
  * 1. Session storage - distributes WebSocket sessions across nodes
  * 2. Presence tracking - tracks online users with TTL
  * 3. Temporary data - typing indicators, read receipts cache (optional)
+ * 4. Pub/Sub messaging for real-time chat
  *
- * Prerequisites:
+ * <p>Prerequisites:
  * - Redis server running (configured in application.properties)
  * - spring-boot-starter-data-redis dependency
+ * - Redis server with TLS/SSL enabled (recommended for production)
+ * - Redis ACL or password authentication (recommended for production)
  */
 @Configuration
 @EnableRedisHttpSession(maxInactiveIntervalInSeconds = 1800) // 30 minutes session timeout
+@Slf4j
 public class RedisConfig {
+
+    /** Redis connection configuration from properties */
+    @Value("${spring.redis.host:localhost}")
+    private String redisHost;
+
+    @Value("${spring.redis.port:6379}")
+    private int redisPort;
+
+    @Value("${spring.redis.password:}")
+    private String redisPassword;
+
+    @Value("${spring.redis.ssl.enabled:false}")
+    private boolean sslEnabled;
+
+    @Value("${spring.redis.timeout:30000}")
+    private int connectionTimeoutMs;
+
+    @Value("${spring.redis.lettuce.pool.max-active:8}")
+    private int poolMaxActive;
+
+    @Value("${spring.redis.lettuce.pool.max-idle:8}")
+    private int poolMaxIdle;
+
+    @Value("${spring.redis.lettuce.pool.min-idle:0}")
+    private int poolMinIdle;
+
+    /**
+     * Creates LettuceConnectionFactory with SSL and password authentication.
+     * This is the primary connection factory for all Redis operations.
+     */
+    @Bean
+    public LettuceConnectionFactory lettuceConnectionFactory() {
+        RedisStandaloneConfiguration serverConfig = new RedisStandaloneConfiguration();
+        serverConfig.setHostName(redisHost);
+        serverConfig.setPort(redisPort);
+
+        if (redisPassword != null && !redisPassword.isBlank()) {
+            serverConfig.setPassword(redisPassword);
+        }
+
+        LettuceClientConfiguration.LettuceClientConfigurationBuilder builder = LettuceClientConfiguration.builder()
+                .commandTimeout(Duration.ofMillis(connectionTimeoutMs))
+                .shutdownTimeout(Duration.ofSeconds(10));
+
+        // Configure SSL/TLS if enabled
+        if (sslEnabled) {
+            builder.useSsl();
+        }
+
+        return new LettuceConnectionFactory(serverConfig, builder.build());
+    }
 
     /**
      * Configure RedisTemplate for storing objects in Redis
@@ -79,8 +141,7 @@ public class RedisConfig {
      * Auto-configured by Spring Boot, available for injection
      */
     // @Bean
-    // public StringRedisTemplate stringRedisTemplate(RedisConnectionFactory
-    // factory) {
-    // return new StringRedisTemplate(factory);
+    // public StringRedisTemplate stringRedisTemplate(RedisConnectionFactory factory) {
+    //     return new StringRedisTemplate(factory);
     // }
 }

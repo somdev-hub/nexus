@@ -1,21 +1,14 @@
 package com.nexus.iam.entities;
 
-import java.sql.Timestamp;
-
+import jakarta.persistence.*;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.Table;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import java.sql.Timestamp;
 
 /**
  * Per-user preference row (IAM).
@@ -35,46 +28,52 @@ import lombok.NoArgsConstructor;
 @Table(name = "t_user_preferences", schema = "iam")
 public class UserPreference {
 
-  @Id
-  @GeneratedValue(strategy = GenerationType.IDENTITY)
-  @Column(name = "user_preference_id")
-  private Long userPreferenceId;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "user_preference_id")
+    private Long userPreferenceId;
 
-  /** The user this preference belongs to ({@code iam.t_users.id}). */
-  @Column(name = "user_id", nullable = false)
-  private Long userId;
+    /**
+     * The user this preference belongs to ({@code iam.t_users.id}).
+     */
+    @Column(name = "user_id", nullable = false)
+    private Long userId;
 
-  /** Feature/group the preference belongs to, e.g. {@code appearance}. */
-  @Column(name = "setting_name", nullable = false)
-  private String settingName;
+    /**
+     * Feature/group the preference belongs to, e.g. {@code appearance}.
+     */
+    @Column(name = "setting_name", nullable = false)
+    private String settingName;
 
-  /** Individual preference under the setting, e.g. {@code theme}. */
-  @Column(name = "key", nullable = false)
-  private String key;
+    /**
+     * Individual preference under the setting, e.g. {@code theme}.
+     */
+    @Column(name = "key", nullable = false)
+    private String key;
 
-  /**
-   * Raw JSON text stored in a {@code jsonb} column, so the same row can hold either a scalar
-   * ({@code "neutral"}, {@code 0.625}) or a structure ({@code {"nested":[1,2]}}).
-   */
-  @JdbcTypeCode(SqlTypes.JSON)
-  @Column(name = "value", columnDefinition = "jsonb")
-  private String value;
+    /**
+     * Raw JSON text stored in a {@code jsonb} column, so the same row can hold either a scalar
+     * ({@code "neutral"}, {@code 0.625}) or a structure ({@code {"nested":[1,2]}}).
+     */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "value", columnDefinition = "jsonb")
+    private String value;
 
-  @CreationTimestamp
-  @Column(name = "created_at", updatable = false)
-  private Timestamp createdAt;
+    @CreationTimestamp
+    @Column(name = "created_at", updatable = false)
+    private Timestamp createdAt;
 
-  @UpdateTimestamp
-  @Column(name = "updated_at")
-  private Timestamp updatedAt;
+    @UpdateTimestamp
+    @Column(name = "updated_at")
+    private Timestamp updatedAt;
 
-  @Column(name = "is_active")
-  private Boolean isActive = true;
+    @Column(name = "is_active")
+    private Boolean isActive = true;
 
-  @PrePersist
-  private void onCreate() {
-    if (isActive == null) {
-      isActive = true;
+    @PrePersist
+    private void onCreate() {
+        if (isActive == null) {
+            isActive = true;
+        }
     }
-  }
 }

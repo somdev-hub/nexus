@@ -1,10 +1,8 @@
 package com.nexus.iam.gateway.service.implementations;
 
-import org.springframework.stereotype.Service;
-
 import com.nexus.iam.gateway.service.interfaces.CoreCommonService;
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
 
 /**
  * Core Common Service Implementation
@@ -14,4 +12,5 @@ import lombok.RequiredArgsConstructor;
  */
 @Service
 @RequiredArgsConstructor
-public class CoreCommonServiceImpl implements CoreCommonService {}
+public class CoreCommonServiceImpl implements CoreCommonService {
+}

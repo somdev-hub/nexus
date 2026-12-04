@@ -27,6 +27,8 @@ public interface DriverCommissionRepo extends JpaRepository<DriverCommission, Lo
     List<DriverCommission> findByStatusAndDriverIdInAndLogisticsOrgId(
             DriverCommissionStatus status, Collection<Long> driverIds, Long orgId);
 
-    /** All non-paid payout obligations of a logistics org, regardless of driver. */
+    /**
+     * All non-paid payout obligations of a logistics org, regardless of driver.
+     */
     List<DriverCommission> findByLogisticsOrgIdAndStatus(Long orgId, DriverCommissionStatus status);
 }

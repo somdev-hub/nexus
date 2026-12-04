@@ -10,18 +10,18 @@ import java.sql.Timestamp;
 @Data
 @AllArgsConstructor
 public class OrganizationFetchDto {
-  @JsonProperty(value = "orgId")
-  private Long id;
+    @JsonProperty(value = "orgId")
+    private Long id;
 
-  private String orgName;
+    private String orgName;
 
-  private OrgType orgType;
+    private OrgType orgType;
 
-  private Double trustScore;
+    private Double trustScore;
 
-  private Timestamp createdAt;
+    private Timestamp createdAt;
 
-  private String defaultCurrency;
+    private String defaultCurrency;
 
-  private Long employeeCount;
+    private Long employeeCount;
 }

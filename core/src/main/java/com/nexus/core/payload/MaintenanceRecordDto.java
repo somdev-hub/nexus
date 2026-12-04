@@ -26,7 +26,9 @@ public class MaintenanceRecordDto {
     private MaintenanceStatus status;
     private Date scheduledDate;
 
-    /** End of the scheduled maintenance window (optional). */
+    /**
+     * End of the scheduled maintenance window (optional).
+     */
     private Date scheduledToDate;
 
     private Date completedDate;

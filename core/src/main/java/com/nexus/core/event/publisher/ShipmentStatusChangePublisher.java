@@ -11,7 +11,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 /**
  * Turns a shipment status change into one or more {@link DomainEvent}s and
@@ -21,7 +20,7 @@ import java.util.UUID;
  * - Handover (supplier → logistics): logistics is notified.
  * - Pickup / delivery / exception: both supplier and retailer are notified.
  * - The actor (who performed the action) is never notified about their own
- *   action.
+ * action.
  * <p>
  * Each target party gets its own event + outbox row, so the at-least-once
  * delivery and idempotency guarantees apply per recipient.

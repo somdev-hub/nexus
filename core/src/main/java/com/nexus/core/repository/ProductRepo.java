@@ -1,17 +1,18 @@
 package com.nexus.core.repository;
 
-import java.util.Optional;
-
+import com.nexus.core.model.entities.Product;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
-import com.nexus.core.model.entities.Product;
+
+import java.util.Optional;
+
 public interface ProductRepo extends JpaRepository<Product, Long> {
 
-	Optional<Product> findByProductId(Long productId);
+    Optional<Product> findByProductId(Long productId);
 
-	Page<Product> findByOrg(Long orgId, Pageable pageable);
+    Page<Product> findByOrg(Long orgId, Pageable pageable);
 
-	Optional<Product> findByProductIdAndOrg(Long productId, Long orgId);
+    Optional<Product> findByProductIdAndOrg(Long productId, Long orgId);
 
 }
