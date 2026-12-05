@@ -55,8 +55,8 @@ public class RedisConfig {
     @Value("${spring.redis.ssl.enabled:false}")
     private boolean sslEnabled;
 
-    @Value("${spring.redis.timeout:30000}")
-    private int connectionTimeoutMs;
+    @Value("${spring.redis.timeout:30000ms}")
+    private Duration connectionTimeoutMs;
 
     @Value("${spring.redis.lettuce.pool.max-active:8}")
     private int poolMaxActive;
@@ -82,7 +82,7 @@ public class RedisConfig {
         }
 
         LettuceClientConfiguration.LettuceClientConfigurationBuilder builder = LettuceClientConfiguration.builder()
-                .commandTimeout(Duration.ofMillis(connectionTimeoutMs))
+                .commandTimeout(connectionTimeoutMs)
                 .shutdownTimeout(Duration.ofSeconds(10));
 
         // Configure SSL/TLS if enabled

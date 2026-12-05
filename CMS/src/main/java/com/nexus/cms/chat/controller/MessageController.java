@@ -5,6 +5,7 @@ import com.nexus.cms.chat.model.ConversationMessagesDto;
 import com.nexus.cms.chat.model.MessageSentEventDto;
 import com.nexus.cms.chat.service.interfaces.ChatMessageProducerService;
 import com.nexus.cms.chat.service.interfaces.MessageService;
+import com.nexus.cms.util.StompPrincipalNames;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,14 +29,18 @@ public class MessageController {
     public ResponseEntity<?> sendMessage(@RequestPart @Valid ChatMessageRequestDto message,
             @RequestPart(required = false) List<MultipartFile> files,
             Principal principal) {
-        Long participantId;
+        Long participantId = null;
         if (principal != null && principal.getName() != null) {
-            // Called from frontend with JWT principal
-            participantId = Long.parseLong(principal.getName().split(":")[0]);
-        } else if (message.getParticipantId() != null) {
-            // Called from IAM gateway with participantId in DTO
+            // A Keycloak principal name is the JWT "sub" (a UUID), which is not a
+            // participant id. Only trust it when it is numeric (legacy / STOMP form).
+            participantId = StompPrincipalNames.userIdOf(principal.getName());
+        }
+        if (participantId == null) {
+            // Called from the IAM gateway, which resolves the authenticated user's
+            // participant id and forwards it in the message body.
             participantId = message.getParticipantId();
-        } else {
+        }
+        if (participantId == null) {
             return ResponseEntity.status(401).build();
         }
         message.setParticipantId(participantId);

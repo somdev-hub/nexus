@@ -164,4 +164,9 @@ public interface NewChatService {
      */
     ResponseEntity<?> exitGroup(
             Long conversationId, Long participantId, Long orgId, String authToken);
+
+    /**
+     * Fetch Open Graph link preview metadata for a URL
+     */
+    ResponseEntity<?> getLinkPreview(String url, String authToken);
 }

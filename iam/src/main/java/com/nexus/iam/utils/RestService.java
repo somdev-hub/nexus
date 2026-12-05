@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nexus.iam.entities.Logs;
 import com.nexus.iam.repository.LogsRepo;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ByteArrayResource;
@@ -14,10 +15,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -67,14 +71,27 @@ public class RestService {
         }
     }
 
+    /**
+     * Backward-compatible overload that defaults forceMultipart to false.
+     * Existing call sites that don't need forced multipart continue to work unchanged.
+     */
     @SuppressWarnings("unchecked")
     public ResponseEntity<String> iamRestCall(String url, Object payload, Map<String, String> headers,
                                               HttpMethod method, Long userId) {
+        return iamRestCall(url, payload, headers, method, userId, false);
+    }
+
+    @SuppressWarnings("unchecked")
+    public ResponseEntity<String> iamRestCall(String url, Object payload, Map<String, String> headers,
+                                              HttpMethod method, Long userId, boolean forceMultipart) {
         ResponseEntity<String> responseEntity = null;
         String requestLog = null;
         try {
-            boolean isMultipartByHeader = headers != null
-                    && headers.entrySet().stream()
+            // Downstream services validate the caller's Keycloak bearer token, so
+            // forward it when a call site did not supply one explicitly.
+            Map<String, String> requestHeaders = withCallerAuthorization(headers);
+            boolean isMultipartByHeader = requestHeaders != null
+                    && requestHeaders.entrySet().stream()
                     .anyMatch(e -> "Content-Type".equalsIgnoreCase(e.getKey())
                             && e.getValue() != null
                             && e.getValue().toLowerCase().contains(MediaType.MULTIPART_FORM_DATA_VALUE));
@@ -98,14 +115,16 @@ public class RestService {
 
             log.info("DEBUG RestService: isMultipartByHeader={}, hasMultipartFile={}, payloadClass={}", isMultipartByHeader, hasMultipartFile, payload != null ? payload.getClass().getName() : "null");
 
-            // Check if payload contains multipart files
-            if (hasMultipartFile || isMultipartByHeader) {
+            // Check if payload contains multipart files, or if the caller
+            // explicitly forces multipart (e.g. CMS message endpoint requires
+            // multipart/form-data even for text-only messages without files).
+            if (forceMultipart || hasMultipartFile || isMultipartByHeader) {
                 log.info("DEBUG RestService: Using handleMultipartRequest");
-                responseEntity = handleMultipartRequest(url, (Map<String, Object>) Objects.requireNonNull(payload), headers, method);
+                responseEntity = handleMultipartRequest(url, (Map<String, Object>) Objects.requireNonNull(payload), requestHeaders, method);
                 requestLog = serializePayload(payload);
             } else {
                 log.info("DEBUG RestService: Using handleRegularRequest");
-                responseEntity = handleRegularRequest(url, payload, headers, method);
+                responseEntity = handleRegularRequest(url, payload, requestHeaders, method);
                 requestLog = payload != null ? serializePayload(payload) : null;
             }
         } catch (org.springframework.web.client.HttpClientErrorException e) {
@@ -144,6 +163,35 @@ public class RestService {
         }
 
         return responseEntity;
+    }
+
+    /**
+     * Ensure outbound calls carry the caller's bearer token.
+     *
+     * <p>IAM acts as an aggregator in front of the other microservices, which validate Keycloak JWTs
+     * themselves. Call sites that build their own headers used to omit {@code Authorization}, so the
+     * downstream service answered 401 and that status was forwarded to the client. When the incoming
+     * request has a bearer token and the explicit headers do not, reuse it. Explicit headers always
+     * win, and calls made outside an HTTP request (e.g. scheduled jobs) are left untouched.
+     */
+    private Map<String, String> withCallerAuthorization(Map<String, String> headers) {
+        Map<String, String> effectiveHeaders = headers == null ? new HashMap<>() : new HashMap<>(headers);
+        boolean hasAuthorization = effectiveHeaders.keySet().stream()
+                .anyMatch(HttpHeaders.AUTHORIZATION::equalsIgnoreCase);
+        if (hasAuthorization) {
+            return effectiveHeaders;
+        }
+
+        ServletRequestAttributes attributes =
+                (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+        if (attributes == null) {
+            return effectiveHeaders;
+        }
+        String authorization = attributes.getRequest().getHeader(HttpHeaders.AUTHORIZATION);
+        if (authorization != null && !authorization.isBlank()) {
+            effectiveHeaders.put(HttpHeaders.AUTHORIZATION, authorization);
+        }
+        return effectiveHeaders;
     }
 
     /**

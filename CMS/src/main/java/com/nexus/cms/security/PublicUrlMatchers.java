@@ -17,7 +17,8 @@ public final class PublicUrlMatchers {
   public static final String[] PUBLIC_ENDPOINTS = {
     "/actuator/**",
     "/swagger-ui/**",
-    "/v3/api-docs/**"
+    "/v3/api-docs/**",
+    "/ws/**"
   };
 
   /**

@@ -156,7 +156,8 @@ public class NewChatServiceImpl implements NewChatService {
                 payload,
                 commonUtils.buildMultipartHeaders(authToken),
                 HttpMethod.POST,
-                participantId);
+                participantId,
+                true); // forceMultipart: CMS message endpoint requires multipart/form-data even for text-only messages
     }
 
     @Override
@@ -502,6 +503,58 @@ public class NewChatServiceImpl implements NewChatService {
                         orgId);
         return restService.iamRestCall(
                 url, null, commonUtils.buildJsonHeaders(authToken), HttpMethod.POST, participantId);
+    }
+
+    @Override
+    public ResponseEntity<?> getLinkPreview(String url, String authToken) {
+        log.debug("Fetching link preview for URL: {}", url);
+        try {
+            org.jsoup.nodes.Document doc =
+                    org.jsoup.Jsoup.connect(url)
+                            .userAgent(
+                                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36")
+                            .timeout(10000)
+                            .ignoreHttpErrors(true)
+                            .get();
+
+            String title = doc.select("meta[property=og:title]").attr("content");
+            if (title.isEmpty()) {
+                title = doc.title();
+            }
+
+            String description =
+                    doc.select("meta[property=og:description]").attr("content");
+            if (description.isEmpty()) {
+                description = doc.select("meta[name=description]").attr("content");
+            }
+
+            String image = doc.select("meta[property=og:image]").attr("content");
+            if (image.isEmpty()) {
+                image = doc.select("meta[name=twitter:image]").attr("content");
+            }
+
+            String siteName = doc.select("meta[property=og:site_name]").attr("content");
+
+            Map<String, Object> preview = new HashMap<>();
+            preview.put("url", url);
+            preview.put("title", title.isEmpty() ? null : title);
+            preview.put("description", description.isEmpty() ? null : description);
+            preview.put("image", image.isEmpty() ? null : image);
+            preview.put("siteName", siteName.isEmpty() ? null : siteName);
+            preview.put("fetchedAt", java.time.Instant.now().toString());
+
+            return ResponseEntity.ok(preview);
+        } catch (Exception e) {
+            log.warn("Failed to fetch link preview for URL: {}", url, e);
+            Map<String, Object> preview = new HashMap<>();
+            preview.put("url", url);
+            preview.put("title", null);
+            preview.put("description", null);
+            preview.put("image", null);
+            preview.put("siteName", null);
+            preview.put("fetchedAt", java.time.Instant.now().toString());
+            return ResponseEntity.ok(preview);
+        }
     }
 
     /**

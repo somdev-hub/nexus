@@ -104,7 +104,7 @@ public class Message {
      * Whether this message is pinned in the conversation
      */
     @Builder.Default
-    @Column(name = "is_pinned", nullable = false)
+    @Column(name = "is_pinned")
     private Boolean isPinned = false;
 
     /**

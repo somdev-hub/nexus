@@ -210,6 +210,16 @@ public class NewChatController {
         return newChatService.searchMessages(conversationId, participantId, query, orgId, authToken);
     }
 
+    /**
+     * Fetch Open Graph link preview metadata for a URL
+     */
+    @GetMapping("/link-preview")
+    public ResponseEntity<?> getLinkPreview(
+            @RequestParam String url,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authToken) {
+        return newChatService.getLinkPreview(url, authToken);
+    }
+
     @DeleteMapping("/message/{messageId}")
     public ResponseEntity<?> deleteMessage(
             @RequestParam(required = false, defaultValue = "true") boolean deleteForEveryone,
