@@ -1,6 +1,7 @@
 package com.nexus.cms.chat.service.implementations;
 
 import com.nexus.cms.chat.entities.*;
+import com.nexus.cms.chat.enums.ChatConversationType;
 import com.nexus.cms.chat.enums.ChatMessageStatus;
 import com.nexus.cms.chat.model.ChatMessageRequestDto;
 import com.nexus.cms.chat.model.ConversationMessagesDto;
@@ -185,32 +186,48 @@ public class MessageServiceImpl implements MessageService {
 
             // Push a chat notification to every other participant's private queue
             // so it surfaces in the header notification bell in real time.
+            // Group members tagged with '@' receive a distinct mention notification
+            // that also bypasses a muted conversation.
             try {
                 String senderName = chatConversationParticipant.getParticipantName();
-                String title = "New message from " + (senderName != null ? senderName : "a participant");
+                String senderLabel = senderName != null ? senderName : "A participant";
                 String body = chatMessage.getChatMessageText() != null ? chatMessage.getChatMessageText() : "Sent a message";
+                boolean isGroupConversation = chatConversation.getChatConversationType() == ChatConversationType.GROUP;
+                Set<Long> mentionedParticipantIds = isGroupConversation && message.getMentionedParticipantIds() != null
+                        ? new HashSet<>(message.getMentionedParticipantIds())
+                        : Collections.emptySet();
                 for (ChatConversationParticipant participant : chatConversation.getChatConversationParticipants()) {
                     if (participant.getParticipantId().equals(participantId)) {
                         continue;
                     }
-                    // Skip muted/blocked participants - no notification should be sent
-                    if (Boolean.TRUE.equals(participant.getIsMuted()) || Boolean.TRUE.equals(participant.getIsBlocked())) {
+                    // Blocked participants never receive notifications.
+                    if (Boolean.TRUE.equals(participant.getIsBlocked())) {
+                        continue;
+                    }
+                    boolean mentioned = mentionedParticipantIds.contains(participant.getParticipantId());
+                    // Mentions intentionally bypass mute; ordinary messages do not.
+                    if (!mentioned && Boolean.TRUE.equals(participant.getIsMuted())) {
                         continue;
                     }
                     Long participantOrgId = participant.getOrgId() != null ? participant.getOrgId() : chatConversation.getOrgId();
                     String principalName = StompPrincipalNames.of(participant.getParticipantId(), participantOrgId);
                     Map<String, Object> notification = new HashMap<>();
                     notification.put("notificationId", chatMessage.getChatMessageId());
-                    notification.put("eventId", "chat-" + chatMessage.getChatMessageId());
-                    notification.put("eventType", "CHAT_MESSAGE");
+                    notification.put("eventId", (mentioned ? "chat-mention-" : "chat-") + chatMessage.getChatMessageId());
+                    notification.put("eventType", mentioned ? "CHAT_MENTION" : "CHAT_MESSAGE");
                     notification.put("entityType", "CHAT");
                     notification.put("entityId", chatConversation.getChatConversationId());
                     notification.put("entityRef", String.valueOf(chatConversation.getChatConversationId()));
-                    notification.put("title", title);
+                    notification.put("title", mentioned ? senderLabel + " mentioned you" : "New message from " + senderLabel);
                     notification.put("body", body);
-                    notification.put("severity", "INFO");
+                    notification.put("severity", mentioned ? "WARNING" : "INFO");
                     notification.put("targetOrgId", participantOrgId);
-                    notification.put("facts", Map.of("conversationId", chatConversation.getChatConversationId()));
+                    Map<String, Object> facts = new HashMap<>();
+                    facts.put("conversationId", chatConversation.getChatConversationId());
+                    if (mentioned) {
+                        facts.put("mentioned", Boolean.TRUE);
+                    }
+                    notification.put("facts", facts);
                     notification.put("createdAt", chatMessage.getSentAt() != null ? chatMessage.getSentAt().toInstant().toString() : java.time.Instant.now().toString());
 
                     Map<String, Object> push = new HashMap<>();

@@ -413,7 +413,8 @@ public class NewChatServiceImpl implements NewChatService {
                                                 "/topic/conversations/" + conversationId,
                                                 new com.nexus.cms.chat.model.StatusUpdateEventDto(
                                                                 chatMessages.getFirst().getChatMessageId(),
-                                                                ChatMessageStatus.RECEIVED));
+                                                                ChatMessageStatus.RECEIVED,
+                                                                participantId));
                         } catch (Exception e) {
                                 log.warn("Failed to broadcast read receipt for conversation {}", conversationId, e);
                         }
@@ -477,7 +478,7 @@ public class NewChatServiceImpl implements NewChatService {
                                                 .getChatConversationParticipants()
                                                 .stream()
                                                 .filter(participant -> participant.getLastRead() != null
-                                                                && participant.getLastRead().after(message.getSentAt())
+                                                                && !participant.getLastRead().before(message.getSentAt())
                                                                 && (senderParticipant == null
                                                                         || !participant.getParticipantId().equals(senderParticipant.getParticipantId())))
                                                 .map(participant -> modelMapper.map(participant,

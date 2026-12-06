@@ -118,7 +118,7 @@ public class MessageWebSocketController {
         messagingTemplate.convertAndSend(
                 "/topic/conversations/"
                         + response.getBody().getParticipant().getChatConversation().getChatConversationId(),
-                new StatusUpdateEventDto(messageId, response.getBody().getChatMessage().getChatMessageStatus()));
+                new StatusUpdateEventDto(messageId, response.getBody().getChatMessage().getChatMessageStatus(), userId));
     }
 
     @MessageMapping("/heartbeat")

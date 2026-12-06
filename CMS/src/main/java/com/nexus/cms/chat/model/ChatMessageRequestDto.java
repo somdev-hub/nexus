@@ -36,4 +36,8 @@ public class ChatMessageRequestDto {
 
     // Client-generated idempotency key (UUID) to prevent duplicate sends on retry
     private String clientMessageId;
+
+    // Group members tagged with '@' in the message text. Used only to send a
+    // distinct mention notification; the mention itself lives in the message text.
+    private List<Long> mentionedParticipantIds;
 }

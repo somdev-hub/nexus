@@ -521,16 +521,9 @@ public class OrganizationServiceImpl implements OrganizationService {
                     null);
             if (hrResponse.getStatusCode().is2xxSuccessful() && hrResponse.getBody() != null) {
                 // Get the response body as Map
-                // @SuppressWarnings("unchecked")
-                // Map<String, Object> responseData = (Map<String, Object>)
-                // hrResponse.getBody();
                 Map<String, Object> combinedData = objectMapper.readValue(hrResponse.getBody().toString(),
                         new TypeReference<>() {
                         });
-                // JSONObject combinedData= new JSONObject(hrResponse.getBody().toString());
-
-                // Create a new map with the HR data plus IAM service user details
-                // Map<String, Object> combinedData = new HashMap<>((Map) responseData);
 
                 // Add IAM service user details
                 combinedData.put("empId", user.getId());
@@ -546,6 +539,21 @@ public class OrganizationServiceImpl implements OrganizationService {
 
                 // Return the combined data directly - Spring will serialize it properly
                 response = ResponseEntity.ok(combinedData);
+            } else {
+                // HR microservice call failed or returned empty - return basic IAM user data
+                // so the profile page still shows available information instead of blank
+                Map<String, Object> basicData = new HashMap<>();
+                basicData.put("empId", user.getId());
+                basicData.put("fullName", user.getName());
+                basicData.put("email", user.getEmail());
+                basicData.put("personalEmail", user.getPersonalEmail());
+                basicData.put("gender", user.getGender());
+                basicData.put("phone", user.getPhone());
+                basicData.put("address", user.getAddress());
+                basicData.put("age", user.getAge());
+                basicData.put("dateOfBirth", user.getDateOfBirth());
+                basicData.put("profileImageUrl", user.getProfilePhoto());
+                response = ResponseEntity.ok(basicData);
 
                 // @SuppressWarnings("unchecked") Map<String, Object> hrDetails = (Map<String,
                 // Object>) hrResponse.getBody();

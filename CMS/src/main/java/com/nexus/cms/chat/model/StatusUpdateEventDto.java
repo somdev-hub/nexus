@@ -11,4 +11,5 @@ import lombok.NoArgsConstructor;
 public class StatusUpdateEventDto {
     private Long messageId;
     private ChatMessageStatus status;
+    private Long participantId;
 }
