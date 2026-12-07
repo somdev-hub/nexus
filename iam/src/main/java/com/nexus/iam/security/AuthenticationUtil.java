@@ -51,7 +51,7 @@ public class AuthenticationUtil {
         Map<String, String> headers = new ConcurrentHashMap<>();
         headers.put(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
         if (authToken != null && !authToken.isEmpty()) {
-            headers.put(HttpHeaders.AUTHORIZATION, authToken);
+            headers.put(HttpHeaders.AUTHORIZATION, asBearerToken(authToken));
         } else {
             String bearerToken = obtainGenericServiceToken();
             if (bearerToken != null) {
@@ -71,7 +71,7 @@ public class AuthenticationUtil {
         Map<String, String> headers = new ConcurrentHashMap<>();
         // For multipart, Content-Type is set automatically with boundary by the client
         if (authToken != null && !authToken.isEmpty()) {
-            headers.put(HttpHeaders.AUTHORIZATION, authToken);
+            headers.put(HttpHeaders.AUTHORIZATION, asBearerToken(authToken));
         } else {
             String bearerToken = obtainGenericServiceToken();
             if (bearerToken != null) {
@@ -81,6 +81,19 @@ public class AuthenticationUtil {
             }
         }
         return headers;
+    }
+
+    /**
+     * Normalize a raw Keycloak access token into an HTTP {@code Authorization} header value.
+     *
+     * <p>Downstream services validate the {@code Bearer <token>} scheme, so a token passed without
+     * the prefix (e.g. {@code loginResponse.getAccessToken()}) would be rejected with 401. Callers
+     * that already forward a full header value ({@code Bearer <token>}) are left untouched.
+     */
+    private String asBearerToken(String token) {
+        return token.regionMatches(true, 0, "Bearer ", 0, "Bearer ".length())
+                ? token
+                : "Bearer " + token;
     }
 
     /**

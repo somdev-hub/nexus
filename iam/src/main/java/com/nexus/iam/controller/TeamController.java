@@ -73,6 +73,12 @@ public class TeamController {
         return teamService.getMembers(teamId);
     }
 
+    @LogActivity("Get Previous Team Members")
+    @GetMapping("/{teamId}/previous-members")
+    public ResponseEntity<?> getPreviousMembers(@PathVariable Long teamId) {
+        return teamService.getPreviousMembers(teamId);
+    }
+
     @LogActivity("Get Team Hierarchy")
     @GetMapping("/{teamId}/hierarchy")
     public ResponseEntity<?> getHierarchy(
@@ -111,6 +117,12 @@ public class TeamController {
     @GetMapping("/user/{userId}/managed-teams")
     public ResponseEntity<?> getUserManagedTeams(@PathVariable Long userId) {
         return teamService.getUserManagedTeams(userId);
+    }
+
+    @LogActivity("Get User Teams")
+    @GetMapping("/user/{userId}/teams")
+    public ResponseEntity<?> getUserTeams(@PathVariable Long userId) {
+        return teamService.getUserTeams(userId);
     }
 
     @LogActivity("Get Team Lead")

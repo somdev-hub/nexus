@@ -3,6 +3,7 @@ package com.nexus.iam.service.implementations;
 import com.nexus.iam.dto.request.*;
 import com.nexus.iam.dto.response.TeamHierarchyResponse;
 import com.nexus.iam.dto.response.TeamMemberResponse;
+import com.nexus.iam.dto.response.TeamMembershipResponse;
 import com.nexus.iam.dto.response.TeamResponse;
 import com.nexus.iam.entities.Department;
 import com.nexus.iam.entities.Team;
@@ -57,8 +58,8 @@ public class TeamServiceImpl implements TeamService {
                         .findById(request.getTeamLeadId())
                         .orElseThrow(
                                 () -> new ResourceNotFoundException("User", "id", request.getTeamLeadId()));
-        if (!department.getMembers().contains(teamLead)) {
-            throw new IllegalArgumentException("Team lead must be a member of the department");
+        if (!isEligibleTeamLead(department, teamLead)) {
+            throw new IllegalArgumentException("Team lead must belong to the department");
         }
         Team parentTeam = null;
         if (request.getParentTeamId() != null) {
@@ -102,6 +103,15 @@ public class TeamServiceImpl implements TeamService {
                         .findByTeamIdAndIsActiveTrue(teamId)
                         .orElseThrow(() -> new ResourceNotFoundException("Team", "id", teamId));
         return ResponseEntity.ok(mapToTeamResponse(team));
+    }
+
+    private boolean isEligibleTeamLead(Department department, User candidate) {
+        boolean isMember = department.getMembers().stream()
+                .anyMatch(member -> Objects.equals(member.getId(), candidate.getId()));
+        User departmentHead = department.getDepartmentHead();
+        return isMember
+                || (departmentHead != null
+                        && Objects.equals(departmentHead.getId(), candidate.getId()));
     }
 
     @Override
@@ -159,8 +169,8 @@ public class TeamServiceImpl implements TeamService {
                             .findById(request.getTeamLeadId())
                             .orElseThrow(
                                     () -> new ResourceNotFoundException("User", "id", request.getTeamLeadId()));
-            if (!team.getDepartment().getMembers().contains(newLead)) {
-                throw new IllegalArgumentException("New team lead must be a member of the department");
+            if (!isEligibleTeamLead(team.getDepartment(), newLead)) {
+                throw new IllegalArgumentException("New team lead must belong to the department");
             }
             team.setTeamLead(newLead);
             teamMemberRepository
@@ -315,6 +325,36 @@ public class TeamServiceImpl implements TeamService {
         List<TeamMember> members = teamMemberRepository.findByTeamAndIsActive(team, true);
         return ResponseEntity.ok(
                 members.stream().map(this::mapToTeamMemberResponse).collect(Collectors.toList()));
+    }
+
+    @Override
+    public ResponseEntity<?> getPreviousMembers(Long teamId) {
+        teamRepository
+                .findById(teamId)
+                .orElseThrow(() -> new ResourceNotFoundException("Team", "id", teamId));
+
+        // A user can have several rows for the same team (e.g. the retired team-lead
+        // row when the lead changes); they only count as "previous" if they are not
+        // currently an active member of the team.
+        Set<Long> activeUserIds =
+                teamMemberRepository.findActiveMembersByTeamId(teamId).stream()
+                        .map(tm -> tm.getUser().getId())
+                        .collect(Collectors.toSet());
+
+        List<TeamMemberResponse> previous =
+                teamMemberRepository.findInactiveMembersByTeamId(teamId).stream()
+                        .filter(tm -> !activeUserIds.contains(tm.getUser().getId()))
+                        .map(
+                                member -> {
+                                    TeamMemberResponse response = mapToTeamMemberResponse(member);
+                                    response.setIsActive(false);
+                                    response.setLeftAt(member.getUpdatedAt());
+                                    // Subordinates were reassigned when the member left.
+                                    response.setSubordinates(List.of());
+                                    return response;
+                                })
+                        .collect(Collectors.toList());
+        return ResponseEntity.ok(previous);
     }
 
     @Override
@@ -506,8 +546,7 @@ public class TeamServiceImpl implements TeamService {
                     teamMemberRepository.save(sub);
                 }
             }
-            team.removeMember(member);
-            teamMemberRepository.delete(member);
+            retireMember(member);
             log.info(
                     "Removed team lead '{}' and promoted '{}' as new team lead",
                     member.getUser().getName(),
@@ -536,10 +575,24 @@ public class TeamServiceImpl implements TeamService {
             manager.removeSubordinate(member);
             teamMemberRepository.save(manager);
         }
-        team.removeMember(member);
-        teamMemberRepository.delete(member);
+        retireMember(member);
         log.info("Removed member '{}' from team '{}'", member.getUser().getName(), team.getTeamName());
         return ResponseEntity.ok().build();
+    }
+
+    /**
+     * Ends a membership but keeps the row so the employee's team history survives.
+     * The row is flagged inactive (and unlinked from its manager) instead of deleted;
+     * every active-members query already filters on {@code isActive = true}.
+     */
+    private void retireMember(TeamMember member) {
+        if (member.getManager() != null) {
+            member.getManager().removeSubordinate(member);
+        }
+        member.setManager(null);
+        member.setHierarchyLevel(0);
+        member.setIsActive(false);
+        teamMemberRepository.save(member);
     }
 
     @Override
@@ -568,6 +621,108 @@ public class TeamServiceImpl implements TeamService {
         managedMemberships.forEach(tm -> teamMap.put(tm.getTeam().getTeamId(), tm.getTeam()));
         return ResponseEntity.ok(
                 teamMap.values().stream().map(this::mapToTeamResponse).collect(Collectors.toList()));
+    }
+
+    @Override
+    public ResponseEntity<?> getUserTeams(Long userId) {
+        userRepository
+                .findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "id", userId));
+
+        List<TeamMember> memberships = teamMemberRepository.findMembershipsByUserId(userId);
+
+        // A user can have several rows for the same team (e.g. the old team-lead row
+        // is retired when the lead changes). Only report a team as "previous" when
+        // the user has no active membership in it.
+        Set<Long> activeTeamIds =
+                memberships.stream()
+                        .filter(tm -> Boolean.TRUE.equals(tm.getIsActive()))
+                        .filter(tm -> Boolean.TRUE.equals(tm.getTeam().getIsActive()))
+                        .map(tm -> tm.getTeam().getTeamId())
+                        .collect(Collectors.toSet());
+
+        List<TeamMembershipResponse> teams =
+                memberships.stream()
+                        .filter(
+                                tm ->
+                                        Boolean.TRUE.equals(tm.getIsActive())
+                                                || !activeTeamIds.contains(tm.getTeam().getTeamId()))
+                        .map(this::mapToTeamMembershipResponse)
+                        .collect(Collectors.toList());
+
+        return ResponseEntity.ok(teams);
+    }
+
+    private TeamMembershipResponse mapToTeamMembershipResponse(TeamMember membership) {
+        Team team = membership.getTeam();
+        TeamMembershipResponse response = new TeamMembershipResponse();
+        response.setTeamId(team.getTeamId());
+        response.setTeamName(team.getTeamName());
+        response.setDescription(team.getDescription());
+        response.setDepartmentId(team.getDepartment().getDepartmentId());
+        response.setDepartmentName(team.getDepartment().getDepartmentName());
+
+        response.setMemberId(membership.getId());
+        response.setRole(membership.getRole());
+        response.setHierarchyLevel(membership.getHierarchyLevel());
+        response.setTeamPosition(membership.getTeamPosition());
+        response.setAssignedAt(membership.getAssignedAt());
+        response.setIsLead(membership.getRole() == TeamRole.TEAM_LEAD);
+
+        boolean active =
+                Boolean.TRUE.equals(membership.getIsActive())
+                        && Boolean.TRUE.equals(team.getIsActive());
+        response.setIsActive(active);
+        if (!active) {
+            // `updatedAt` is the last write on the membership, which is when the
+            // member was removed or the team was deleted.
+            response.setLeftAt(membership.getUpdatedAt());
+            response.setMemberCount(0);
+            response.setMembers(List.of());
+            return response;
+        }
+
+        response.setMemberCount((int) teamMemberRepository.countByTeamAndIsActive(team, true));
+
+        if (membership.getManager() != null) {
+            response.setManager(toMemberSummary(membership.getManager()));
+        }
+
+        teamMemberRepository.findTeamLead(team.getTeamId())
+                .ifPresent(lead -> response.setTeamLead(toMemberSummary(lead)));
+
+        List<TeamMembershipResponse.MemberSummary> members =
+                teamMemberRepository.findByTeamOrderByHierarchy(team.getTeamId()).stream()
+                        .filter(m -> Boolean.TRUE.equals(m.getIsActive()))
+                        .map(this::mapToMemberSummary)
+                        .collect(Collectors.toList());
+        response.setMembers(members);
+        return response;
+    }
+
+    private TeamMembershipResponse.MemberSummary mapToMemberSummary(TeamMember member) {
+        TeamMembershipResponse.MemberSummary summary = new TeamMembershipResponse.MemberSummary();
+        summary.setMemberId(member.getId());
+        summary.setUserId(member.getUser().getId());
+        summary.setUserName(member.getUser().getName());
+        summary.setUserEmail(member.getUser().getEmail());
+        summary.setRole(member.getRole());
+        summary.setHierarchyLevel(member.getHierarchyLevel());
+        summary.setTeamPosition(member.getTeamPosition());
+        summary.setManagerId(member.getManager() != null ? member.getManager().getId() : null);
+        return summary;
+    }
+
+    private TeamMemberResponse.TeamMemberSummary toMemberSummary(TeamMember member) {
+        TeamMemberResponse.TeamMemberSummary summary = new TeamMemberResponse.TeamMemberSummary();
+        summary.setId(member.getId());
+        summary.setUserId(member.getUser().getId());
+        summary.setUserName(member.getUser().getName());
+        summary.setUserEmail(member.getUser().getEmail());
+        summary.setRole(member.getRole());
+        summary.setHierarchyLevel(member.getHierarchyLevel());
+        summary.setTeamPosition(member.getTeamPosition());
+        return summary;
     }
 
     @Override

@@ -22,6 +22,8 @@ public interface TeamService {
 
     ResponseEntity<?> getMembers(Long teamId);
 
+    ResponseEntity<?> getPreviousMembers(Long teamId);
+
     ResponseEntity<?> getHierarchy(Long teamId);
 
     ResponseEntity<?> updateMember(Long memberId, UpdateTeamMemberRequest request);
@@ -33,6 +35,8 @@ public interface TeamService {
     ResponseEntity<?> getSubordinates(Long memberId);
 
     ResponseEntity<?> getUserManagedTeams(Long userId);
+
+    ResponseEntity<?> getUserTeams(Long userId);
 
     ResponseEntity<?> getTeamLead(Long teamId);
 

@@ -26,6 +26,7 @@ import com.nexus.iam.utils.DataMapper;
 import com.nexus.iam.utils.RestService;
 import com.nexus.iam.utils.WebConstants;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.json.JSONArray;
 import org.jspecify.annotations.NonNull;
 import org.modelmapper.ModelMapper;
@@ -51,6 +52,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class OrganizationServiceImpl implements OrganizationService {
 
     private final OrganizationRepository organizationRepository;
@@ -485,7 +487,13 @@ public class OrganizationServiceImpl implements OrganizationService {
     }
 
     @Override
-    @Cacheable(value = CacheConfig.EMPLOYEE_DETAILS_CACHE, key = "#userId")
+    @Cacheable(value = CacheConfig.EMPLOYEE_DETAILS_CACHE, key = "#userId",
+            // Only cache responses that contain the HR-sourced fields. Caching the IAM-only
+            // fallback would keep a degraded profile around for the whole cache TTL after a
+            // transient HR outage.
+            unless = "#result == null || #result.body == null "
+                    + "|| !(#result.body instanceof T(java.util.Map)) "
+                    + "|| !#result.body.containsKey('department')")
     public ResponseEntity<?> getEmployeeDetails(Long userId) {
         if (ObjectUtils.isEmpty(userId)) {
             throw new IllegalArgumentException("User ID cannot be null");
@@ -508,6 +516,11 @@ public class OrganizationServiceImpl implements OrganizationService {
             ResponseEntity<LoginResponse> loginResponseEntity = keycloakAuthenticationService.login(
                     webConstants.getGenericUserId(), webConstants.getGenericPassword());
             LoginResponse loginResponse = loginResponseEntity.getBody();
+            if (loginResponse == null || ObjectUtils.isEmpty(loginResponse.getAccessToken())) {
+                log.error("Could not obtain a service-account token to call HR for userId={}; "
+                        + "returning IAM-only profile", user.getId());
+                return ResponseEntity.ok(buildIamOnlyProfile(user));
+            }
             Map<String, String> headers = commonUtils.buildJsonHeaders(loginResponse.getAccessToken());
             String gender = user.getGender() != null ? user.getGender().name() : "M";
             UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(hr.getHrEmployeeDetails())
@@ -542,18 +555,11 @@ public class OrganizationServiceImpl implements OrganizationService {
             } else {
                 // HR microservice call failed or returned empty - return basic IAM user data
                 // so the profile page still shows available information instead of blank
-                Map<String, Object> basicData = new HashMap<>();
-                basicData.put("empId", user.getId());
-                basicData.put("fullName", user.getName());
-                basicData.put("email", user.getEmail());
-                basicData.put("personalEmail", user.getPersonalEmail());
-                basicData.put("gender", user.getGender());
-                basicData.put("phone", user.getPhone());
-                basicData.put("address", user.getAddress());
-                basicData.put("age", user.getAge());
-                basicData.put("dateOfBirth", user.getDateOfBirth());
-                basicData.put("profileImageUrl", user.getProfilePhoto());
-                response = ResponseEntity.ok(basicData);
+                log.warn(
+                        "HR employee details unavailable for userId={} (status={}); returning IAM-only profile",
+                        user.getId(),
+                        hrResponse.getStatusCode());
+                response = ResponseEntity.ok(buildIamOnlyProfile(user));
 
                 // @SuppressWarnings("unchecked") Map<String, Object> hrDetails = (Map<String,
                 // Object>) hrResponse.getBody();
@@ -657,6 +663,25 @@ public class OrganizationServiceImpl implements OrganizationService {
                     e.getClass().getSimpleName(), e.getLocalizedMessage());
         }
         return response;
+    }
+
+    /**
+     * Build the IAM-only portion of the employee profile. Used when the HR microservice cannot be
+     * reached so the profile page still renders the data IAM owns instead of failing entirely.
+     */
+    private Map<String, Object> buildIamOnlyProfile(User user) {
+        Map<String, Object> profile = new HashMap<>();
+        profile.put("empId", user.getId());
+        profile.put("fullName", user.getName());
+        profile.put("email", user.getEmail());
+        profile.put("personalEmail", user.getPersonalEmail());
+        profile.put("gender", user.getGender());
+        profile.put("phone", user.getPhone());
+        profile.put("address", user.getAddress());
+        profile.put("age", user.getAge());
+        profile.put("dateOfBirth", user.getDateOfBirth());
+        profile.put("profileImageUrl", user.getProfilePhoto());
+        return profile;
     }
 
     @Override

@@ -19,6 +19,8 @@ public class TeamMemberResponse {
     private String teamPosition;
     private Timestamp assignedAt;
     private Boolean isActive;
+    /** When the membership ended; only set for previous members. */
+    private Timestamp leftAt;
 
     @Data
     public static class UserSummary {

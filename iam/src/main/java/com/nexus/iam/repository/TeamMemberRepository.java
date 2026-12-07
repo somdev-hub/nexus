@@ -35,6 +35,9 @@ public interface TeamMemberRepository extends JpaRepository<TeamMember, Long> {
     @Query("SELECT tm FROM TeamMember tm WHERE tm.user.id = :userId AND tm.isActive = true")
     List<TeamMember> findActiveMembershipsByUserId(@Param("userId") Long userId);
 
+    @Query("SELECT tm FROM TeamMember tm WHERE tm.user.id = :userId ORDER BY tm.assignedAt DESC")
+    List<TeamMember> findMembershipsByUserId(@Param("userId") Long userId);
+
     @Query(
             "SELECT tm FROM TeamMember tm WHERE tm.team.id = :teamId AND tm.manager IS NULL AND tm.hierarchyLevel > 0")
     List<TeamMember> findOrphanMembers(@Param("teamId") Long teamId);
@@ -63,4 +66,9 @@ public interface TeamMemberRepository extends JpaRepository<TeamMember, Long> {
 
     @Query("SELECT tm FROM TeamMember tm WHERE tm.team.teamId = :teamId AND tm.isActive = true")
     List<TeamMember> findActiveMembersByTeamId(@Param("teamId") Long teamId);
+
+    @Query(
+            "SELECT tm FROM TeamMember tm WHERE tm.team.teamId = :teamId AND tm.isActive = false "
+                    + "ORDER BY tm.updatedAt DESC")
+    List<TeamMember> findInactiveMembersByTeamId(@Param("teamId") Long teamId);
 }
