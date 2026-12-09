@@ -305,7 +305,27 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
     }
 
     @Override
-    @Transactional
+    @Transactional(readOnly = true)
+    public ResponseEntity<?> getIncomingSupplierOrders(String status, Pageable pageable) {
+        Long orgId = OrganizationContextHolder.requireOrganizationId();
+        Pageable sorted = pageable.getSort().isUnsorted()
+                ? PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
+                Sort.by(Sort.Direction.DESC, "createdAt"))
+                : pageable;
+        PurchaseOrderStatus poStatus = null;
+        if (status != null && !status.isBlank()) {
+            try {
+                poStatus = PurchaseOrderStatus.valueOf(status.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid status: " + status);
+            }
+        }
+        Page<PurchaseOrder> page = purchaseOrderRepo.findSupplierVisibleOrders(orgId, poStatus, null, null, sorted);
+        Page<PurchaseOrderDto> dtoPage = page.map(PurchaseOrderServiceImpl::toDto);
+        return new ResponseEntity<>(dtoPage, HttpStatus.OK);
+    }
+
+    @Override
     public ResponseEntity<?> updatePurchaseOrder(Long id, PurchaseOrderDto poDto) {
         Long orgId = OrganizationContextHolder.requireOrganizationId();
         PurchaseOrder po = purchaseOrderRepo.findByPurchaseOrderIdAndBuyerOrgAccountId(id, orgId)

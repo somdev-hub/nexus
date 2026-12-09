@@ -505,6 +505,68 @@ public class NewChatServiceImpl implements NewChatService {
                 url, null, commonUtils.buildJsonHeaders(authToken), HttpMethod.POST, participantId);
     }
 
+    // ---------------------------------------------------------------------
+    // Assistant drafts. These are pass-throughs on the existing chat surface
+    // (no new wrapper class); CMS resolves the asker from the forwarded token.
+    // ---------------------------------------------------------------------
+
+    @Override
+    public ResponseEntity<?> getBotDrafts(
+            Long conversationId, Long participantId, Long orgId, String authToken) {
+        String url =
+                UriComponentsBuilder.fromUriString(cms.getCmsChatV2Conversation())
+                        .path("/{conversationId}/bot-drafts")
+                        .queryParam("orgId", orgId)
+                        .buildAndExpand(conversationId)
+                        .toUriString();
+        return restService.iamRestCall(
+                url, null, commonUtils.buildJsonHeaders(authToken), HttpMethod.GET, participantId);
+    }
+
+    @Override
+    public ResponseEntity<?> reviseBotDraft(
+            Long draftId, String request, Long participantId, Long orgId, String authToken) {
+        String url =
+                UriComponentsBuilder.fromUriString(cms.getCmsChatV2())
+                        .path("/bot-drafts/{draftId}")
+                        .queryParam("orgId", orgId)
+                        .buildAndExpand(draftId)
+                        .toUriString();
+        return restService.iamRestCall(
+                url,
+                normalizeMessage(request),
+                commonUtils.buildJsonHeaders(authToken),
+                HttpMethod.PUT,
+                participantId);
+    }
+
+    @Override
+    public ResponseEntity<?> approveBotDraft(
+            Long draftId, String request, Long participantId, Long orgId, String authToken) {
+        String url =
+                UriComponentsBuilder.fromUriString(cms.getCmsChatV2())
+                        .path("/bot-drafts/{draftId}/approve")
+                        .queryParam("orgId", orgId)
+                        .buildAndExpand(draftId)
+                        .toUriString();
+        Object body = request != null && !request.isBlank() ? normalizeMessage(request) : null;
+        return restService.iamRestCall(
+                url, body, commonUtils.buildJsonHeaders(authToken), HttpMethod.POST, participantId);
+    }
+
+    @Override
+    public ResponseEntity<?> discardBotDraft(
+            Long draftId, Long participantId, Long orgId, String authToken) {
+        String url =
+                UriComponentsBuilder.fromUriString(cms.getCmsChatV2())
+                        .path("/bot-drafts/{draftId}")
+                        .queryParam("orgId", orgId)
+                        .buildAndExpand(draftId)
+                        .toUriString();
+        return restService.iamRestCall(
+                url, null, commonUtils.buildJsonHeaders(authToken), HttpMethod.DELETE, participantId);
+    }
+
     @Override
     public ResponseEntity<?> getLinkPreview(String url, String authToken) {
         log.debug("Fetching link preview for URL: {}", url);

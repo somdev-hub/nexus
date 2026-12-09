@@ -166,6 +166,30 @@ public interface NewChatService {
             Long conversationId, Long participantId, Long orgId, String authToken);
 
     /**
+     * Pending assistant drafts for the caller in a conversation.
+     */
+    ResponseEntity<?> getBotDrafts(
+            Long conversationId, Long participantId, Long orgId, String authToken);
+
+    /**
+     * Revise the caller's own assistant draft.
+     */
+    ResponseEntity<?> reviseBotDraft(
+            Long draftId, String request, Long participantId, Long orgId, String authToken);
+
+    /**
+     * Publish the caller's own assistant draft to the conversation.
+     */
+    ResponseEntity<?> approveBotDraft(
+            Long draftId, String request, Long participantId, Long orgId, String authToken);
+
+    /**
+     * Discard the caller's own assistant draft.
+     */
+    ResponseEntity<?> discardBotDraft(
+            Long draftId, Long participantId, Long orgId, String authToken);
+
+    /**
      * Fetch Open Graph link preview metadata for a URL
      */
     ResponseEntity<?> getLinkPreview(String url, String authToken);

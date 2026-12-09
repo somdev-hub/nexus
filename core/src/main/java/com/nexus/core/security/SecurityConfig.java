@@ -87,6 +87,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests((authz) -> authz
                         // Common public endpoints (actuator, swagger, etc.) + Core-specific public endpoints
                         .requestMatchers(PublicUrlMatchers.all()).permitAll()
+                        // Machine-to-machine AI tool endpoints: a service token is required.
+                        // They act for an organization, so a normal user token must never reach them.
+                        .requestMatchers(PublicUrlMatchers.INTERNAL_SERVICE_ENDPOINTS)
+                        .hasAuthority("ROLE_" + InternalServiceRole.ROLE)
                         // All other requests require authentication
                         .anyRequest().authenticated())
                 // Add organization context filter before default filter

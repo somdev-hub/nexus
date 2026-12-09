@@ -3,6 +3,7 @@ package com.nexus.cms.chat.service.interfaces;
 import com.nexus.cms.chat.entities.ChatMessageIndividualStatus;
 import com.nexus.cms.chat.model.ChatConversationParticipantDto;
 import com.nexus.cms.chat.model.ConversationRequestDto;
+import com.nexus.cms.chat.security.ChatIdentity;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
@@ -88,4 +89,26 @@ public interface NewChatService {
      * Exit from a group conversation
      */
     ResponseEntity<?> exitGroup(Long conversationId, Long participantId);
+
+    /**
+     * Pending assistant drafts for the caller in a conversation. Drafts are visible only to the
+     * person who asked.
+     */
+    ResponseEntity<?> getBotDrafts(Long conversationId, ChatIdentity identity);
+
+    /**
+     * Replace the text of the caller's own draft.
+     */
+    /** Ask the assistant to redo a pending draft following the asker's instruction. */
+    ResponseEntity<?> reviseBotDraft(Long draftId, ChatIdentity identity, Long orgId, String instruction);
+
+    /**
+     * Publish the caller's own draft to the conversation as the assistant.
+     */
+    ResponseEntity<?> approveBotDraft(Long draftId, ChatIdentity identity, Long orgId, String finalText);
+
+    /**
+     * Discard the caller's own draft. The conversation is unaffected.
+     */
+    ResponseEntity<?> discardBotDraft(Long draftId, ChatIdentity identity, Long orgId);
 }

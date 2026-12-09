@@ -87,7 +87,13 @@ public class Logger {
                 return mapper.writeValueAsString(payload);
             }
         } catch (Exception e) {
-            return payload.toString();
+            // Never fall back to toString() for a jsonb column - it is not valid JSON.
+            // Wrap as a JSON string so the insert succeeds.
+            try {
+                return objectMapper.writeValueAsString("[unserializable payload omitted]");
+            } catch (JsonProcessingException ex) {
+                return "[]";
+            }
         }
     }
 }

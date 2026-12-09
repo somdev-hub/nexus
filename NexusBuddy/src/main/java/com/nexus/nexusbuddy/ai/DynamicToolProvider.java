@@ -46,31 +46,61 @@ public class DynamicToolProvider {
     private static final org.slf4j.Logger LOGGER = LoggerFactory.getLogger(DynamicToolProvider.class);
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
+    /**
+     * Tools that only make sense for a supplier organization. When the asker belongs to any
+     * other organization type these are withheld, so a retailer can never receive a supplier
+     * view of someone else's incoming orders.
+     */
+    private static final java.util.Set<String> SUPPLIER_ONLY_TOOLS =
+            java.util.Set.of("summarize_incoming_orders");
+
     private final ToolsConfigRepository toolsConfigRepository;
     private final ToolsParamConfigRepository toolsParamConfigRepository;
     private final ClientConfigRepository clientConfigRepository;
     private final RestServices restServices;
     private final Logger logger;
+    private final com.nexus.nexusbuddy.security.ServiceTokenProvider serviceTokenProvider;
 
     public DynamicToolProvider(ToolsConfigRepository toolsConfigRepository,
             ToolsParamConfigRepository toolsParamConfigRepository,
             ClientConfigRepository clientConfigRepository,
             RestServices restServices,
-            Logger logger) {
+            Logger logger,
+            com.nexus.nexusbuddy.security.ServiceTokenProvider serviceTokenProvider) {
         this.toolsConfigRepository = toolsConfigRepository;
         this.toolsParamConfigRepository = toolsParamConfigRepository;
         this.clientConfigRepository = clientConfigRepository;
         this.restServices = restServices;
         this.logger = logger;
+        this.serviceTokenProvider = serviceTokenProvider;
     }
 
     public ToolCallback[] getToolCallbacks(Collection<Long> clientIds) {
-        List<ToolsConfig> activeTools = resolveActiveTools(clientIds);
+        List<ToolsConfig> activeTools = getActiveChatTools(clientIds);
         if (activeTools.isEmpty()) {
-            LOGGER.info("No active tools found in configuration");
+            LOGGER.info("No active chat tools found in configuration");
             return new ToolCallback[0];
         }
 
+        return activeTools.stream()
+                .map(this::buildToolCallback)
+                .filter(Objects::nonNull)
+                .toArray(ToolCallback[]::new);
+    }
+
+    /**
+     * Same as {@link #getToolCallbacks(Collection)} but withholds tools that do not apply to the
+     * asker's organization type. Used by the in-conversation assistant.
+     */
+    public ToolCallback[] getToolCallbacks(Collection<Long> clientIds, String orgType) {
+        boolean supplier = orgType != null && "SUPPLIER".equalsIgnoreCase(orgType.trim());
+        List<ToolsConfig> activeTools = getActiveChatTools(clientIds).stream()
+                .filter(tool -> supplier || !SUPPLIER_ONLY_TOOLS.contains(tool.getToolName()))
+                .toList();
+        if (activeTools.isEmpty()) {
+            LOGGER.info("No applicable tools found for orgType={}", orgType);
+            return new ToolCallback[0];
+        }
         return activeTools.stream()
                 .map(this::buildToolCallback)
                 .filter(Objects::nonNull)
@@ -106,6 +136,21 @@ public class DynamicToolProvider {
         }
 
         return toolsConfigRepository.findByIsActiveTrueAndClientConfigClientConfigIdIn(clientIds);
+    }
+
+    /**
+     * Returns active tools for the given client configs, filtered to only the
+     * chat-optimized tool surface ({@code /core/chat-tools/**}). Old
+     * {@code /core/ai-tools/**} tools are admin/API-only and must never be
+     * advertised to or callable from chat.
+     */
+    public List<ToolsConfig> getActiveChatTools(Collection<Long> clientIds) {
+        return resolveActiveTools(clientIds).stream()
+                .filter(tool -> {
+                    String endpoint = tool.getEndpoint() != null ? tool.getEndpoint() : "";
+                    return endpoint.startsWith("/core/chat-tools/");
+                })
+                .toList();
     }
 
     private ToolCallback buildToolCallback(ToolsConfig toolsConfig) {
@@ -206,23 +251,23 @@ public class DynamicToolProvider {
     private String executeTool(ToolsConfig toolsConfig,
             List<ToolsParamConfig> params,
             String inputJson) {
-        Map<String, Object> input = parseInput(inputJson);
+        String endpoint = toolsConfig.getEndpoint() == null ? "" : toolsConfig.getEndpoint();
+        boolean internalEndpoint = endpoint.startsWith("/core/");
+
+        Map<String, Object> input = new LinkedHashMap<>(parseInput(inputJson));
+        if (internalEndpoint) {
+            // The organization is asserted by this service, never by the language model. Drop any
+            // org-ish key the model may have produced before it reaches a URL or a request body.
+            input.keySet().removeIf(key -> "orgId".equalsIgnoreCase(key)
+                    || "organizationId".equalsIgnoreCase(key)
+                    || "org".equalsIgnoreCase(key));
+        }
         validateParameters(params, input);
 
         Map<String, Object> requestPayload = buildRequestPayload(toolsConfig, params, input);
 
         String url = resolveUrl(toolsConfig.getEndpoint(), params, input, toolsConfig.getClientConfig());
 
-        // Inject orgId from request context if available
-        Long orgId = com.nexus.nexusbuddy.util.RequestContext.getOrgId();
-        LOGGER.info("DynamicToolProvider.executeTool: orgId from RequestContext = {}", orgId);
-        if (orgId != null) {
-            if (url.contains("?")) {
-                url = url + "&orgId=" + orgId;
-            } else {
-                url = url + "?orgId=" + orgId;
-            }
-        }
         HttpMethod method = HttpMethod.valueOf(
                 toolsConfig.getHttpMethod() != null
                         ? toolsConfig.getHttpMethod().name()
@@ -231,6 +276,17 @@ public class DynamicToolProvider {
         Map<String, String> headers = new HashMap<>();
         headers.put("Content-Type", "application/json");
         headers.put("Accept", "application/json");
+
+        if (internalEndpoint) {
+            applyInternalServiceHeaders(headers);
+        } else {
+            // Legacy behaviour for third-party tools: the organization travels as a query
+            // parameter. Internal Nexus endpoints must never rely on this.
+            Long orgId = com.nexus.nexusbuddy.util.RequestContext.getOrgId();
+            if (orgId != null) {
+                url = url + (url.contains("?") ? "&" : "?") + "orgId=" + orgId;
+            }
+        }
 
         try {
             org.springframework.http.ResponseEntity<?> responseEntity = restServices.nexusBuddyCall(
@@ -241,7 +297,32 @@ public class DynamicToolProvider {
             return "{\"message\":\"Tool executed successfully with empty response\",\"status\":\"success\"}";
         } catch (Exception ex) {
             LOGGER.error("Tool execution failed for toolName={}", toolsConfig.getToolName(), ex);
-            return "{\"message\":\"Tool execution failed: " + ex.getMessage() + "\",\"status\":\"error\"}";
+            // Never echo exception text: it can contain host names, SQL or other tenants' ids and
+            // the model would happily repeat it in a chat answer.
+            return "{\"message\":\"The tool is unavailable right now.\",\"status\":\"error\"}";
+        }
+    }
+
+    /**
+     * Adds the machine-to-machine credentials Core requires for its internal tool endpoints.
+     * The organization comes from the request context that CMS established, so a prompt cannot
+     * change whose data is read.
+     */
+    private void applyInternalServiceHeaders(Map<String, String> headers) {
+        Long orgId = com.nexus.nexusbuddy.util.RequestContext.getOrgId();
+        if (orgId == null) {
+            throw new IllegalStateException("Organization context is missing for an internal tool call");
+        }
+        headers.put("Authorization", "Bearer " + serviceTokenProvider.getToken());
+        headers.put("X-Organization-ID", String.valueOf(orgId));
+
+        String orgType = com.nexus.nexusbuddy.util.RequestContext.getOrgType();
+        if (orgType != null && !orgType.isBlank()) {
+            headers.put("X-Organization-Type", orgType);
+        }
+        String userId = com.nexus.nexusbuddy.util.RequestContext.getUserId();
+        if (userId != null && !userId.isBlank()) {
+            headers.put("X-Actor-User-Id", userId);
         }
     }
 

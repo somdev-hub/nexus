@@ -15,6 +15,7 @@ import com.nexus.cms.chat.repositories.ChatConversationParticipantRepo;
 import com.nexus.cms.chat.repositories.ChatConversationRepo;
 import com.nexus.cms.chat.repositories.ChatMessageIndividualStatusRepo;
 import com.nexus.cms.chat.repositories.ChatMessageRepo;
+import com.nexus.cms.chat.security.ChatIdentity;
 import com.nexus.cms.chat.service.interfaces.NewChatService;
 import com.nexus.cms.exception.ResourceNotFoundException;
 import com.nexus.cms.exception.ServiceLevelException;
@@ -63,6 +64,9 @@ public class NewChatServiceImpl implements NewChatService {
         private final ChatMessageIndividualStatusRepo chatMessageIndividualStatusRepo;
         private final org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
         private final com.nexus.cms.chat.service.interfaces.ChatMessageProducerService chatMessageProducerService;
+        private final BotParticipantService botParticipantService;
+        private final com.nexus.cms.chat.service.interfaces.BotDraftService botDraftService;
+        private final BotOrchestrator botOrchestrator;
 
         @Transactional(timeout = 30)
         @Override
@@ -81,6 +85,8 @@ public class NewChatServiceImpl implements NewChatService {
                                 Optional<ChatConversation> existing = chatConversationRepo.findDirectConversationBetween(p1, p2);
                                 if (existing.isPresent()) {
                                         log.info("Returning existing DIRECT conversation between {} and {}", p1, p2);
+                                        // Conversations created before the assistant existed still need its row.
+                                        botParticipantService.ensureBotParticipant(existing.get());
                                         return ResponseEntity.ok(existing.get());
                                 }
                         }
@@ -117,6 +123,10 @@ public class NewChatServiceImpl implements NewChatService {
                         chatConversation.setChatConversationParticipants(chatConversationParticipants);
                         chatConversation.setTotalParticipants((long) chatConversationParticipants.size());
                         chatConversation.setTotalMessages(0L);
+
+                        // The assistant is a participant from the start so that mentions always
+                        // resolve. It is excluded from participant counts and notifications.
+                        chatConversationParticipants.add(botParticipantService.buildBotParticipant(chatConversation));
 
                         // Set inter-org fields
                         if (request.getIsInterOrg() != null) {
@@ -265,8 +275,17 @@ public class NewChatServiceImpl implements NewChatService {
                 }
         }
 
-        private ChatConversationQuickResponseDto extracted(Long participantId, ChatConversation conversation) {
-                try {
+        /**
+         * Number of human participants in a conversation. The assistant's participant row is
+         * excluded so previews, counters and read-completion checks keep their old meaning.
+         */
+        private Long realParticipantCount(ChatConversation conversation) {
+                return conversation.getChatConversationParticipants().stream()
+                                .filter(participant -> !botParticipantService.isBot(participant))
+                                .count();
+        }
+
+        private ChatConversationQuickResponseDto extracted(Long participantId, ChatConversation conversation) {                try {
                 ChatConversationQuickResponseDto chatConversationQuickResponseDto = modelMapper
                                 .map(conversation,
                                                 ChatConversationQuickResponseDto.class);
@@ -339,6 +358,7 @@ public class NewChatServiceImpl implements NewChatService {
                                 .equals(ChatConversationType.DIRECT)) {
                         Optional<ChatConversationParticipant> otherParticipantOpt = conversation
                                         .getChatConversationParticipants().stream()
+                                        .filter(participant -> !botParticipantService.isBot(participant))
                                         .filter(participant -> !participant.getParticipantId()
                                                         .equals(chatConversationParticipant.getParticipantId()))
                                         .findFirst();
@@ -759,6 +779,9 @@ public class NewChatServiceImpl implements NewChatService {
         private void createIndividualStatuses(ChatMessage message, List<ChatConversationParticipant> participants) {
                 List<ChatMessageIndividualStatus> statuses = new ArrayList<>();
                 for (ChatConversationParticipant participant : participants) {
+                        if (botParticipantService.isBot(participant)) {
+                                continue; // The assistant never receives message status rows
+                        }
                         if (participant.getParticipantId().equals(message.getChatConversationParticipant().getParticipantId())) {
                                 continue; // Skip sender
                         }
@@ -1062,7 +1085,7 @@ public class NewChatServiceImpl implements NewChatService {
                                 chatConversation.getChatConversationParticipants().add(p);
                                 existingIds.add(dto.getParticipantId());
                         }
-                        chatConversation.setTotalParticipants((long) chatConversation.getChatConversationParticipants().size());
+                        chatConversation.setTotalParticipants(realParticipantCount(chatConversation));
                         chatConversationRepo.save(chatConversation);
                         publishSystemMessage(chatConversation, "New members added to the group");
                         return ResponseEntity.ok(chatConversation);
@@ -1086,7 +1109,7 @@ public class NewChatServiceImpl implements NewChatService {
                         target.setChatParticipantStatus(ChatParticipantStatus.LEFT);
                         target.setIsActive(false);
                         chatConversation.getChatConversationParticipants().remove(target);
-                        chatConversation.setTotalParticipants((long) chatConversation.getChatConversationParticipants().size());
+                        chatConversation.setTotalParticipants(realParticipantCount(chatConversation));
                         chatConversationRepo.save(chatConversation);
                         publishSystemMessage(chatConversation, target.getParticipantName() + " was removed from the group");
                         return ResponseEntity.ok().build();
@@ -1749,6 +1772,33 @@ public class NewChatServiceImpl implements NewChatService {
             throw new ServiceLevelException("NewChatServiceImpl", "Failed to exit group", "exitGroup",
                     e.getClass().getSimpleName(), e.getMessage());
         }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ResponseEntity<?> getBotDrafts(Long conversationId, ChatIdentity identity) {
+        return ResponseEntity.ok(botDraftService.listPending(conversationId, identity));
+    }
+
+    @Override
+    public ResponseEntity<?> reviseBotDraft(Long draftId, ChatIdentity identity, Long orgId, String instruction) {
+        // Deliberately not transactional: the assistant call can take a while and
+        // must not hold a database connection open. The draft service wraps its
+        // own reads and writes.
+        return ResponseEntity.ok(botOrchestrator.revise(draftId, identity, orgId, instruction));
+    }
+
+    @Override
+    @Transactional
+    public ResponseEntity<?> approveBotDraft(Long draftId, ChatIdentity identity, Long orgId, String finalText) {
+        return ResponseEntity.ok(botDraftService.approve(draftId, identity, orgId, finalText));
+    }
+
+    @Override
+    @Transactional
+    public ResponseEntity<?> discardBotDraft(Long draftId, ChatIdentity identity, Long orgId) {
+        botDraftService.discard(draftId, identity, orgId);
+        return ResponseEntity.ok().build();
     }
 
 }

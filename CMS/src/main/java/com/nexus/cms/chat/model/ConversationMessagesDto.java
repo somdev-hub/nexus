@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.nexus.cms.chat.entities.ChatMessageAttachment;
 import com.nexus.cms.chat.enums.ChatMessageStatus;
 import com.nexus.cms.chat.enums.ChatMessageType;
+import com.nexus.cms.chat.enums.ChatParticipantType;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -46,6 +47,10 @@ public class ConversationMessagesDto {
         private String participantName;
         private String participantEmail;
         private String participantAvatar;
+        private ChatParticipantType chatParticipantType;
+        private Long orgId;
+        private String orgName;
+        private String orgType;
     }
 
     @Data

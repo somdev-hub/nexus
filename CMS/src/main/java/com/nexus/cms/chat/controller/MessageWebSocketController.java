@@ -16,6 +16,8 @@ import com.nexus.cms.chat.model.ConversationMessagesDto;
 import com.nexus.cms.chat.model.MessageSentEventDto;
 import com.nexus.cms.chat.model.StatusUpdateEventDto;
 import com.nexus.cms.chat.model.TypingEventDto;
+import com.nexus.cms.chat.security.ChatIdentity;
+import com.nexus.cms.chat.security.ChatIdentityService;
 import com.nexus.cms.chat.service.interfaces.ChatMessageProducerService;
 import com.nexus.cms.chat.service.interfaces.MessageService;
 import com.nexus.cms.chat.service.interfaces.NewChatService;
@@ -35,6 +37,7 @@ public class MessageWebSocketController {
     private final NewChatService newChatService;
     private final ChatMessageProducerService chatMessageProducerService;
     private final PresenceService presenceService;
+    private final ChatIdentityService chatIdentityService;
 
     @MessageMapping("/cms/chat/ws/message/{conversationId}")
     public void sendMessage(
@@ -42,12 +45,8 @@ public class MessageWebSocketController {
             @Payload ChatMessageRequestDto message,
             Principal principal) {
         try {
-            // Extract userId from principal name (format: "userId:orgId")
-            Long senderUserId = StompPrincipalNames.userIdOf(principal.getName());
-            if (senderUserId == null) {
-                log.warn("[CHAT WS] Cannot determine sender from principal name");
-                return;
-            }
+            ChatIdentity identity = chatIdentityService.requireFromPrincipal(principal);
+            Long senderUserId = identity.userId();
 
             // Never trust client-sent sender/conversation values for WebSocket SEND.
             if (!ObjectUtils.isEmpty(message)) {
@@ -58,7 +57,8 @@ public class MessageWebSocketController {
             log.info("[CHAT WS] Incoming message SEND - conversationId={}, senderUserId={}",
                     conversationId, senderUserId);
 
-            ResponseEntity<ConversationMessagesDto> responseEntity = messageService.sendMessage(message, null, senderUserId);
+            ResponseEntity<ConversationMessagesDto> responseEntity = messageService.sendMessage(
+                    message, null, identity, identity.orgId());
 
             if (responseEntity.getStatusCode().is2xxSuccessful()) {
                 ConversationMessagesDto body = responseEntity.getBody();

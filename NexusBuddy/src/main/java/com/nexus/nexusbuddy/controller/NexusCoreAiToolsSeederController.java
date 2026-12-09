@@ -68,6 +68,25 @@ public class NexusCoreAiToolsSeederController {
     }
 
     /**
+     * Seed the chat-only tool surface (Nexus Chat Tools) used when the assistant answers inside a
+     * conversation. Separate from the raw admin surface on purpose.
+     * POST /nexusbuddy/admin/seeder/nexus-chat-tools
+     */
+    @PostMapping("/nexus-chat-tools")
+    public ResponseEntity<?> seedNexusChatTools() {
+        log.info("Triggering Nexus Chat Tools seeding with default configuration...");
+        try {
+            Map<String, Object> result = nexusCoreAiToolsSeederService.seedNexusChatTools();
+            log.info("Chat tool seeding completed successfully: {}", result);
+            return ResponseEntity.ok(result);
+        } catch (Exception e) {
+            log.error("Chat tool seeding failed: ", e);
+            return ResponseEntity.internalServerError()
+                    .body(Map.of("error", "Seeding failed", "message", e.getMessage()));
+        }
+    }
+
+    /**
      * Check if Nexus Core AI Tools have already been seeded.
      * GET /nexusbuddy/admin/seeder/nexus-core-ai-tools/status
      *

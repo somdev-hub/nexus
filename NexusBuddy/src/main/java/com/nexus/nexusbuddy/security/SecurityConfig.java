@@ -57,6 +57,18 @@ public class SecurityConfig {
   }
 
   /**
+   * JWT authentication converter that maps Keycloak realm/client roles to {@code ROLE_*} authorities.
+   * Without it a client_credentials token would be authenticated but carry no roles.
+   */
+  @Bean
+  public org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter keycloakJwtAuthenticationConverter() {
+    org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter converter =
+        new org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter();
+    converter.setJwtGrantedAuthoritiesConverter(new KeycloakRoleAuthoritiesConverter());
+    return converter;
+  }
+
+  /**
    * Security Filter Chain Configuration
    *
    * <p>KEYCLOAK ONLY: - CORS enabled - CSRF disabled (stateless API, no session) - Stateless
@@ -92,7 +104,7 @@ public class SecurityConfig {
 
         // OAuth2 Resource Server support (Keycloak)
         // Validates JWT tokens signed by Keycloak via the JWKS endpoint
-        .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))
+        .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(keycloakJwtAuthenticationConverter())))
 
         // Authorization rules
         .authorizeHttpRequests(
@@ -101,6 +113,9 @@ public class SecurityConfig {
                     // Public endpoints
                     .requestMatchers(com.nexus.nexusbuddy.security.PublicUrlMatchers.all())
                     .permitAll()
+                    // Machine-to-machine calls: only the internal service account may reach them.
+                    .requestMatchers("/nexusbuddy/api/internal/**")
+                    .hasAuthority("ROLE_INTERNAL_SERVICE")
                     // All other requests require a valid Keycloak JWT
                     .anyRequest()
                     .authenticated());

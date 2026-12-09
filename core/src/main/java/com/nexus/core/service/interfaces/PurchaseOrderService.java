@@ -14,6 +14,16 @@ public interface PurchaseOrderService {
 
     ResponseEntity<?> getAllPurchaseOrders(String status, Pageable pageable);
 
+    /**
+     * Purchase orders that have been released to the acting organization as a supplier.
+     *
+     * <p>This is the supplier-side counterpart of {@link #getAllPurchaseOrders(String, Pageable)}
+     * and is what the chat assistant uses when a supplier asks "what orders are addressed to me".
+     * It deliberately does <b>not</b> use the buyer-side query: a supplier must never see a
+     * retailer's pre-release (DRAFT/PENDING_APPROVAL/APPROVED/REJECTED) orders.
+     */
+    ResponseEntity<?> getIncomingSupplierOrders(String status, Pageable pageable);
+
     ResponseEntity<?> updatePurchaseOrder(Long id, PurchaseOrderDto poDto);
 
     ResponseEntity<?> deletePurchaseOrder(Long id);

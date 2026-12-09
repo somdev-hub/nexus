@@ -314,4 +314,46 @@ public class NewChatController {
             @RequestHeader(HttpHeaders.AUTHORIZATION) String authToken) {
         return newChatService.exitGroup(conversationId, participantId, orgId, authToken);
     }
+
+    // ---------------------------------------------------------------------
+    // Assistant drafts
+    // ---------------------------------------------------------------------
+
+    @GetMapping("/conversation/{conversationId}/bot-drafts")
+    public ResponseEntity<?> getBotDrafts(
+            @RequestParam Long orgId,
+            @PathVariable Long conversationId,
+            @RequestParam Long participantId,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authToken) {
+        return newChatService.getBotDrafts(conversationId, participantId, orgId, authToken);
+    }
+
+    @PutMapping("/bot-drafts/{draftId}")
+    public ResponseEntity<?> reviseBotDraft(
+            @RequestParam Long orgId,
+            @PathVariable Long draftId,
+            @RequestParam Long participantId,
+            @RequestBody String request,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authToken) {
+        return newChatService.reviseBotDraft(draftId, request, participantId, orgId, authToken);
+    }
+
+    @PostMapping("/bot-drafts/{draftId}/approve")
+    public ResponseEntity<?> approveBotDraft(
+            @RequestParam Long orgId,
+            @PathVariable Long draftId,
+            @RequestParam Long participantId,
+            @RequestBody(required = false) String request,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authToken) {
+        return newChatService.approveBotDraft(draftId, request, participantId, orgId, authToken);
+    }
+
+    @DeleteMapping("/bot-drafts/{draftId}")
+    public ResponseEntity<?> discardBotDraft(
+            @RequestParam Long orgId,
+            @PathVariable Long draftId,
+            @RequestParam Long participantId,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authToken) {
+        return newChatService.discardBotDraft(draftId, participantId, orgId, authToken);
+    }
 }

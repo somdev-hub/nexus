@@ -11,6 +11,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
@@ -30,6 +31,12 @@ import static com.nexus.core.config.ActivityLoggingAspect.claimValueResolver;
  * - Validates that the authenticated user has access to the requested
  * organization via IAM service
  * - Sets organization context in request attributes for downstream use
+ *
+ * <p>Machine-to-machine calls ({@code /core/ai-tools/**}, {@code /core/chat-tools/**}) carry a
+ * service token with the {@code INTERNAL_SERVICE} role instead of a user token. For those the
+ * organization is taken from the header directly — the caller is a trusted internal service and
+ * the role is enforced by the security chain. A user token can never take this branch, so it can
+ * never assert an organization.
  */
 @Component
 @RequiredArgsConstructor
@@ -40,6 +47,8 @@ public class OrganizationContextFilter extends OncePerRequestFilter {
     public static final String ORGANIZATION_TYPE_ATTRIBUTE = "suite.organizationType";
     public static final String AUTH_TOKEN_ATTRIBUTE = "suite.authToken";
 
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+
     private final CommonUtils commonUtils;
     private final ObjectMapper objectMapper;
 
@@ -49,14 +58,44 @@ public class OrganizationContextFilter extends OncePerRequestFilter {
 
         String requestPath = request.getRequestURI();
 
-        // Skip organization context validation for public endpoints and AI tools
-        if (isPublicEndpoint(requestPath) || requestPath.startsWith("/core/ai-tools/")) {
+        // Skip organization context validation for public endpoints
+        if (isPublicEndpoint(requestPath)) {
             filterChain.doFilter(request, response);
             return;
         }
 
         // Extract organization ID from header
         String orgIdHeader = request.getHeader(ORGANIZATION_ID_HEADER);
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        String authToken = extractAuthToken(request);
+        if (authToken != null) {
+            request.setAttribute(AUTH_TOKEN_ATTRIBUTE, authToken);
+        }
+
+        // Trusted machine-to-machine path. The security chain already guaranteed that the
+        // principal carries ROLE_INTERNAL_SERVICE, so the asserted organization is accepted
+        // as-is instead of being validated against a (non-existent) user.
+        if (isInternalService(authentication)) {
+            if (!StringUtils.hasText(orgIdHeader)) {
+                response.sendError(HttpServletResponse.SC_BAD_REQUEST,
+                        "Missing required header: " + ORGANIZATION_ID_HEADER);
+                return;
+            }
+            try {
+                Long organizationId = Long.parseLong(orgIdHeader.trim());
+                setOrganizationContext(request, organizationId);
+                String orgType = request.getHeader(InternalServiceRole.ORGANIZATION_TYPE_HEADER);
+                if (StringUtils.hasText(orgType)) {
+                    request.setAttribute(ORGANIZATION_TYPE_ATTRIBUTE, orgType.trim());
+                }
+            } catch (NumberFormatException e) {
+                response.sendError(HttpServletResponse.SC_BAD_REQUEST,
+                        "Invalid organization ID format: " + orgIdHeader);
+                return;
+            }
+            filterChain.doFilter(request, response);
+            return;
+        }
 
         if (!StringUtils.hasText(orgIdHeader)) {
             // For endpoints that require organization context, reject if missing
@@ -71,15 +110,6 @@ public class OrganizationContextFilter extends OncePerRequestFilter {
 
         try {
             Long organizationId = Long.parseLong(orgIdHeader);
-
-            // Get authenticated user
-            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-
-            String authToken = extractAuthToken(request);
-
-            if (authToken != null) {
-                request.setAttribute(AUTH_TOKEN_ATTRIBUTE, authToken);
-            }
 
             // Validate organization exists and is active via IAM service
             if (authToken != null) {
@@ -130,6 +160,30 @@ public class OrganizationContextFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    /**
+     * Whether the current principal is a trusted internal service (not an end user).
+     */
+    private boolean isInternalService(Authentication authentication) {
+        if (authentication == null) {
+            return false;
+        }
+        for (GrantedAuthority authority : authentication.getAuthorities()) {
+            if (("ROLE_" + InternalServiceRole.ROLE).equals(authority.getAuthority())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Publish the organization id in the same shape downstream services already expect.
+     */
+    private void setOrganizationContext(HttpServletRequest request, Long organizationId) {
+        JsonNode orgNode = OBJECT_MAPPER.valueToTree(
+                java.util.Map.of("orgId", organizationId, "id", organizationId));
+        request.setAttribute(ORGANIZATION_CONTEXT_ATTRIBUTE, orgNode);
     }
 
     /**

@@ -448,7 +448,7 @@ public class UserServiceImpl implements UserService {
                     e.getLocalizedMessage(),
                     "getUserDetails",
                     new Timestamp(System.currentTimeMillis()),
-                    e.getCause().toString(),
+                    e.getCause() != null ? e.getCause().toString() : "none",
                     e.getMessage());
         }
     }

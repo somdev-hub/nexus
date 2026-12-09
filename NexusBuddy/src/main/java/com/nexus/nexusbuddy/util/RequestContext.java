@@ -7,6 +7,7 @@ package com.nexus.nexusbuddy.util;
 public class RequestContext {
     private static final ThreadLocal<Long> ORG_ID = new ThreadLocal<>();
     private static final ThreadLocal<String> USER_ID = new ThreadLocal<>();
+    private static final ThreadLocal<String> ORG_TYPE = new ThreadLocal<>();
 
     public static void setOrgId(Long orgId) {
         ORG_ID.set(orgId);
@@ -24,8 +25,21 @@ public class RequestContext {
         return USER_ID.get();
     }
 
+    /**
+     * Organization type (RETAILER, SUPPLIER, LOGISTICS...) used to decide which tools
+     * make sense for the asking user. It is never used for authorization on its own.
+     */
+    public static void setOrgType(String orgType) {
+        ORG_TYPE.set(orgType);
+    }
+
+    public static String getOrgType() {
+        return ORG_TYPE.get();
+    }
+
     public static void clear() {
         ORG_ID.remove();
         USER_ID.remove();
+        ORG_TYPE.remove();
     }
 }
