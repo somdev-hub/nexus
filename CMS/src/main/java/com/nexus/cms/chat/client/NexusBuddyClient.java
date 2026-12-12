@@ -2,6 +2,7 @@ package com.nexus.cms.chat.client;
 
 import com.nexus.cms.chat.model.BotAskRequest;
 import com.nexus.cms.chat.model.BotAskResponse;
+import com.nexus.cms.config.HttpClients;
 import com.nexus.cms.security.ServiceTokenProvider;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,10 +27,11 @@ public class NexusBuddyClient {
 
     public NexusBuddyClient(
             @Value("${nexusbuddy.endpoint.url:http://localhost:8087}") String baseUrl,
-            ServiceTokenProvider tokenProvider) {
+            ServiceTokenProvider tokenProvider,
+            HttpClients httpClients) {
         this.tokenProvider = tokenProvider;
         this.chatUrl = stripTrailingSlash(baseUrl) + "/nexusbuddy/api/internal/chat";
-        this.restClient = RestClient.builder()
+        this.restClient = httpClients.builder()
                 .baseUrl(stripTrailingSlash(baseUrl))
                 .build();
     }

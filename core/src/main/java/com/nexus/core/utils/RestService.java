@@ -12,6 +12,7 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.util.ObjectUtils;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -138,6 +139,18 @@ public class RestService {
                 responseEntity = handleRegularRequest(url, payload, headers, method);
                 requestLog = payload != null ? serializePayload(payload) : null;
             }
+        } catch (RestClientResponseException e) {
+            // Forward the downstream status and body instead of masking it as a local 500. Callers
+            // (and the trace) must see the status the downstream service actually returned.
+            // RestClientResponseException covers HttpClientErrorException (4xx),
+            // HttpServerErrorException (5xx) and UnknownHttpStatusCodeException (non-standard codes).
+            if (e.getStatusCode().is5xxServerError()) {
+                log.error("REST call to {} returned {}: {}", url, e.getStatusCode(), e.getResponseBodyAsString());
+            } else {
+                log.warn("REST call to {} returned {}: {}", url, e.getStatusCode(), e.getResponseBodyAsString());
+            }
+            responseEntity = new ResponseEntity<>(e.getResponseBodyAsString(), e.getStatusCode());
+            requestLog = payload != null ? serializePayload(payload) : null;
         } catch (Exception e) {
             log.error("Exception during REST call to {}: {}", url, e.getMessage(), e);
             responseEntity = new ResponseEntity<>("Exception occurred during REST call: " + e.getMessage(),
@@ -341,6 +354,9 @@ public class RestService {
                     .retrieve()
                     .body(String.class);
             return ResponseEntity.ok(body);
+        } catch (RestClientResponseException e) {
+            log.warn("Fetch of {} returned {}: {}", url, e.getStatusCode(), e.getResponseBodyAsString());
+            return new ResponseEntity<>(e.getResponseBodyAsString(), e.getStatusCode());
         } catch (Exception e) {
             log.error("Error fetching text from URL {}: {}", url, e.getMessage());
             return new ResponseEntity<>("Error fetching from URL: " + e.getMessage(),

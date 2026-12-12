@@ -1,14 +1,19 @@
 package com.nexus.dms.utils;
 
+import com.nexus.dms.config.HttpClients;
 import com.nexus.dms.exception.FileExceptionType;
 import com.nexus.dms.exception.FileValidationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.security.NoSuchAlgorithmException;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -22,9 +27,12 @@ class CommonUtilsTest {
     @Mock
     private MultipartFile multipartFile;
 
+    @Mock
+    private HttpClients httpClients;
+
     @BeforeEach
     void setUp() {
-        commonUtils = new CommonUtils(new WebConstants());
+        commonUtils = new CommonUtils(new WebConstants(), httpClients);
     }
 
     @Test
@@ -70,8 +78,6 @@ class CommonUtilsTest {
     void testValidateFileInvalidName() {
         when(multipartFile.isEmpty()).thenReturn(false);
         when(multipartFile.getOriginalFilename()).thenReturn("invalid@file#name.pdf");
-        when(multipartFile.getContentType()).thenReturn("application/pdf");
-        when(multipartFile.getSize()).thenReturn(1000L);
         FileValidationException exception = assertThrows(FileValidationException.class, () -> {
             commonUtils.validateFile(multipartFile);
         });
@@ -80,11 +86,12 @@ class CommonUtilsTest {
     }
 
     @Test
-    void testValidateFileValidName() {
+    void testValidateFileValidName() throws IOException {
         when(multipartFile.isEmpty()).thenReturn(false);
         when(multipartFile.getOriginalFilename()).thenReturn("valid-file_123.pdf");
         when(multipartFile.getContentType()).thenReturn("application/pdf");
         when(multipartFile.getSize()).thenReturn(1000L);
+        when(multipartFile.getBytes()).thenReturn(validPdfBytes());
         assertDoesNotThrow(() -> {
             commonUtils.validateFile(multipartFile);
         });
@@ -94,7 +101,6 @@ class CommonUtilsTest {
     void testValidateFileSizeExceeded() {
         when(multipartFile.isEmpty()).thenReturn(false);
         when(multipartFile.getOriginalFilename()).thenReturn("file.pdf");
-        when(multipartFile.getContentType()).thenReturn("application/pdf");
         when(multipartFile.getSize()).thenReturn(CommonConstants.MAX_FILE_SIZE_BYTES + 1);
         FileValidationException exception = assertThrows(FileValidationException.class, () -> {
             commonUtils.validateFile(multipartFile);
@@ -117,22 +123,24 @@ class CommonUtilsTest {
     }
 
     @Test
-    void testValidateFileNullFilename() {
+    void testValidateFileNullFilename() throws IOException {
         when(multipartFile.isEmpty()).thenReturn(false);
         when(multipartFile.getOriginalFilename()).thenReturn(null);
         when(multipartFile.getContentType()).thenReturn("application/pdf");
         when(multipartFile.getSize()).thenReturn(1000L);
+        when(multipartFile.getBytes()).thenReturn(validPdfBytes());
         assertDoesNotThrow(() -> {
             commonUtils.validateFile(multipartFile);
         });
     }
 
     @Test
-    void testValidateFilePdfType() {
+    void testValidateFilePdfType() throws IOException {
         when(multipartFile.isEmpty()).thenReturn(false);
         when(multipartFile.getOriginalFilename()).thenReturn("document.pdf");
         when(multipartFile.getContentType()).thenReturn("application/pdf");
         when(multipartFile.getSize()).thenReturn(5000L);
+        when(multipartFile.getBytes()).thenReturn(validPdfBytes());
         assertDoesNotThrow(() -> {
             commonUtils.validateFile(multipartFile);
         });
@@ -158,6 +166,16 @@ class CommonUtilsTest {
         assertDoesNotThrow(() -> {
             commonUtils.validateFile(multipartFile);
         });
+    }
+
+    /** Minimal unencrypted PDF, so the password-protection branch has real bytes to load. */
+    private static byte[] validPdfBytes() throws IOException {
+        try (PDDocument document = new PDDocument()) {
+            document.addPage(new PDPage());
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            document.save(out);
+            return out.toByteArray();
+        }
     }
 
 }

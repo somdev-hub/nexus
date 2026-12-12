@@ -1,5 +1,6 @@
 package com.nexus.nexusbuddy.security;
 
+import com.nexus.nexusbuddy.config.HttpClients;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.jwk.source.JWKSourceBuilder;
 import com.nimbusds.jose.proc.SecurityContext;
@@ -51,6 +52,12 @@ public class JwtJwksConfig {
 
   @Value("${keycloak.jwt.read-timeout:60000}")
   private int readTimeout;
+
+  private final HttpClients httpClients;
+
+  public JwtJwksConfig(HttpClients httpClients) {
+    this.httpClients = httpClients;
+  }
 
   /**
    * Creates a JwtDecoder bean with proper timeout configuration. Uses a RestClient-backed JWKS
@@ -104,7 +111,8 @@ public class JwtJwksConfig {
     factory.setConnectTimeout(connectionTimeout);
     factory.setReadTimeout(readTimeout);
 
-    return RestClient.builder()
+    // Boot's builder so the observation (tracing) customizers apply to JWKS fetches.
+    return httpClients.builder()
         .requestFactory(new BufferingClientHttpRequestFactory(factory))
         .build();
   }

@@ -1,6 +1,7 @@
 package com.nexus.hr.service.implementations;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.nexus.hr.config.HttpClients;
 import com.nexus.hr.kafka.KafkaProducer;
 import com.nexus.hr.model.entities.HrCommunication;
 import com.nexus.hr.model.enums.CommunicationStatus;
@@ -26,7 +27,6 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.ObjectUtils;
-import org.springframework.web.client.RestClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.sql.Timestamp;
@@ -46,6 +46,7 @@ public class CommunicationServiceImpl implements CommunicationService {
     private final WebConstants webConstants;
     private final KafkaProducer kafkaProducer;
     private final ObjectMapper objectMapper;
+    private final HttpClients httpClients;
 
     /**
      * @deprecated this method has been deprecated, please use sendCommunicationOverKafka method
@@ -386,8 +387,7 @@ public class CommunicationServiceImpl implements CommunicationService {
      */
     private byte[] downloadFile(String fileUrl) {
         try {
-            RestClient restClient = RestClient.create();
-            byte[] fileData = restClient.get()
+            byte[] fileData = httpClients.createBinary().get()
                     .uri(fileUrl)
                     .retrieve()
                     .toEntity(byte[].class)

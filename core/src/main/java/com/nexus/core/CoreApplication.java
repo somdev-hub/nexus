@@ -25,8 +25,10 @@ public class CoreApplication {
     }
 
     @Bean
-    RestClient restClient() {
-        return RestClient.create();
+    RestClient restClient(RestClient.Builder builder) {
+        // Boot's auto-configured builder: it carries the observation (tracing) customizers,
+        // which a RestClient.create() instance does not.
+        return builder.build();
     }
 
 }

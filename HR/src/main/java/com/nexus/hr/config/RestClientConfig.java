@@ -31,7 +31,7 @@ public class RestClientConfig {
    * converters to handle text/plain, application/json, and other common content types.
    */
   @Bean
-  public RestClient restClient() {
+  public RestClient restClient(RestClient.Builder builder) {
     SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
     factory.setConnectTimeout(10000);
     factory.setReadTimeout(30000);
@@ -62,7 +62,9 @@ public class RestClientConfig {
     DefaultUriBuilderFactory uriBuilderFactory = new DefaultUriBuilderFactory();
     uriBuilderFactory.setEncodingMode(DefaultUriBuilderFactory.EncodingMode.URI_COMPONENT);
 
-    return RestClient.builder()
+    // Start from Boot's auto-configured builder: it carries the observation (tracing)
+    // customizers. A plain RestClient.builder() would silently drop them.
+    return builder
         .uriBuilderFactory(uriBuilderFactory)
         .requestFactory(bufferingFactory)
         .configureMessageConverters(

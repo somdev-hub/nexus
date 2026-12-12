@@ -36,6 +36,30 @@
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
+        <!-- Metrics text for GET /actuator/prometheus, read by the orchestrator. No Prometheus
+             server is involved; the orchestrator parses the local text exposition format. -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
+        </dependency>
+
+        <!-- W3C trace context (traceparent) propagation plus OTLP export to the local Jaeger
+             all-in-one container. These three artifacts are the tracing-only set: the
+             spring-boot-starter-opentelemetry would also add an OTLP metrics registry that
+             Jaeger does not accept. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-micrometer-tracing-opentelemetry</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-tracing-bridge-otel</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.opentelemetry</groupId>
+            <artifactId>opentelemetry-exporter-otlp</artifactId>
+        </dependency>
+
 
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
@@ -49,6 +73,14 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+
+        <!-- RestClient auto-configuration: provides the RestClient.Builder prototype bean and
+             the observation customizer that propagates traceparent on outbound calls. Without
+             it, every RestClient in this service is built from a bare builder and is untraced. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-restclient</artifactId>
         </dependency>
 
         <!-- Event publishing: the outbox publishes to Kafka. -->

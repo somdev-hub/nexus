@@ -75,12 +75,10 @@ public class RestService {
                 responseEntity = handleRegularRequest(url, payload, headers, method);
                 requestLog = payload != null ? serializePayload(payload) : null;
             }
-        } catch (org.springframework.web.client.HttpClientErrorException e) {
-            // Forward 4xx responses from the downstream service instead of wrapping as 500
-            responseEntity = new ResponseEntity<>(e.getResponseBodyAsString(), e.getStatusCode());
-            requestLog = payload != null ? serializePayload(payload) : null;
-        } catch (org.springframework.web.client.HttpServerErrorException e) {
-            // Forward 5xx responses from the downstream service
+        } catch (org.springframework.web.client.RestClientResponseException e) {
+            // Forward the downstream status and body instead of masking it as a local 500.
+            // RestClientResponseException covers HttpClientErrorException (4xx),
+            // HttpServerErrorException (5xx) and UnknownHttpStatusCodeException (non-standard codes).
             responseEntity = new ResponseEntity<>(e.getResponseBodyAsString(), e.getStatusCode());
             requestLog = payload != null ? serializePayload(payload) : null;
         } catch (Exception e) {

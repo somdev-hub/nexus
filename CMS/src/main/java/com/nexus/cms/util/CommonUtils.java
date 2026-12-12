@@ -3,6 +3,7 @@ package com.nexus.cms.util;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nexus.cms.chat.enums.AttachmentType;
+import com.nexus.cms.config.HttpClients;
 import com.nexus.cms.payload.RestPayload;
 import com.nexus.cms.payload.TokenPayloadDto;
 import lombok.RequiredArgsConstructor;
@@ -11,7 +12,6 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.util.ObjectUtils;
-import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.ArrayList;
@@ -29,6 +29,7 @@ import java.util.Map;
 public class CommonUtils {
 
     private final WebConstants webConstants;
+    private final HttpClients httpClients;
     // private final WOWOConfigService wowoConfigService;
     private String token;
 
@@ -36,8 +37,7 @@ public class CommonUtils {
         String authUrl = webConstants.getVerifyTokenUrl();
         try {
             Map<String, String> body = Map.of("token", token.contains("Bearer ") ? token.substring(7) : token);
-            RestClient restClient = RestClient.create();
-            ResponseEntity<Map<String, String>> response = restClient.post().uri(authUrl)
+            ResponseEntity<Map<String, String>> response = httpClients.create().post().uri(authUrl)
                     .body(body)
                     .retrieve()
                     .toEntity(new ParameterizedTypeReference<Map<String, String>>() {
@@ -73,8 +73,7 @@ public class CommonUtils {
         body.put("email", webConstants.getGenericUserId());
         body.put("password", webConstants.getGenericPassword());
         try {
-            RestClient restClient = RestClient.create();
-            ResponseEntity<Map<String, String>> response = restClient.post().uri(authUrl)
+            ResponseEntity<Map<String, String>> response = httpClients.create().post().uri(authUrl)
                     .body(body)
                     .retrieve()
                     .toEntity(new ParameterizedTypeReference<Map<String, String>>() {
@@ -101,8 +100,7 @@ public class CommonUtils {
         // String tokenSubstring = token.substring(7);
         Map<String, String> body = Map.of("token", token);
         try {
-            RestClient restClient = RestClient.create();
-            ResponseEntity<TokenPayloadDto> response = restClient.post().uri(authUrl)
+            ResponseEntity<TokenPayloadDto> response = httpClients.create().post().uri(authUrl)
                     .body(body)
                     .retrieve()
                     .toEntity(TokenPayloadDto.class);

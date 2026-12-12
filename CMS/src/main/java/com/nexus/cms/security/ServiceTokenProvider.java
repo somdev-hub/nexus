@@ -2,13 +2,13 @@ package com.nexus.cms.security;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nexus.cms.config.HttpClients;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
-import org.springframework.web.client.RestClient;
 
 import java.time.Instant;
 
@@ -28,7 +28,7 @@ public class ServiceTokenProvider {
     private final String tokenUrl;
     private final String clientId;
     private final String clientSecret;
-    private final RestClient restClient;
+    private final HttpClients httpClients;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     private volatile String cachedToken;
@@ -37,11 +37,12 @@ public class ServiceTokenProvider {
     public ServiceTokenProvider(
             @Value("${nexus.internal.token-url:http://localhost:9090/realms/nexus/protocol/openid-connect/token}") String tokenUrl,
             @Value("${nexus.internal.client-id:nexus-internal}") String clientId,
-            @Value("${nexus.internal.client-secret:}") String clientSecret) {
+            @Value("${nexus.internal.client-secret:}") String clientSecret,
+            HttpClients httpClients) {
         this.tokenUrl = tokenUrl;
         this.clientId = clientId;
         this.clientSecret = clientSecret;
-        this.restClient = RestClient.create();
+        this.httpClients = httpClients;
     }
 
     public synchronized String getToken() {
@@ -60,7 +61,7 @@ public class ServiceTokenProvider {
         form.add("client_secret", clientSecret);
 
         try {
-            String body = restClient.post()
+            String body = httpClients.create().post()
                     .uri(tokenUrl)
                     .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                     .body(form)

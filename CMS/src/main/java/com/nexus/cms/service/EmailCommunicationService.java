@@ -1,6 +1,7 @@
 package com.nexus.cms.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nexus.cms.config.HttpClients;
 import com.nexus.cms.exception.ResourceNotFoundException;
 import com.nexus.cms.exception.ServiceLevelException;
 import com.nexus.cms.model.entities.EventTemplate;
@@ -22,7 +23,6 @@ import org.springframework.messaging.MessagingException;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.ObjectUtils;
-import org.springframework.web.client.RestClient;
 import org.thymeleaf.ITemplateEngine;
 import org.thymeleaf.context.Context;
 
@@ -41,7 +41,7 @@ public class EmailCommunicationService {
     private final LoggerService loggerService;
     private final KafkaBacklogService kafkaBacklogService;
     private final EventTemplateRepo eventTemplateRepo;
-    private final RestClient restClient;
+    private final HttpClients httpClients;
 
     public void handleEmailCommunication(String message) {
         JSONObject kafkaContent = null;
@@ -96,7 +96,7 @@ public class EmailCommunicationService {
                 kafkaBacklogService.logReceived(null, uuid, emailCommunicationDto.getOrgId(), templateName);
                 String templateHtmlUrl = eventTemplate.getTemplateHtmlUrl();
                 // fetch the html content
-                String templateHtmlEncrypted = restClient.get().uri(templateHtmlUrl).retrieve().body(String.class);
+                String templateHtmlEncrypted = httpClients.create().get().uri(templateHtmlUrl).retrieve().body(String.class);
                 if (ObjectUtils.isEmpty(templateHtmlEncrypted)) {
                     throw new ServiceLevelException("EventOnboardingService", "Failed to fetch template HTML content from URL: " + templateHtmlUrl, "triggerMail", "TemplateFetchException", "DMS did not return template content");
                 }
@@ -358,10 +358,8 @@ public class EmailCommunicationService {
      */
     private byte[] downloadFile(String fileUrl) {
         try {
-            // Use a standalone client with default converters: the shared RestClient
-            // intentionally registers only String/JSON/Form converters and cannot read byte[].
-            RestClient downloadClient = RestClient.create();
-            byte[] fileData = downloadClient.get().uri(fileUrl).retrieve().toEntity(byte[].class).getBody();
+            byte[] fileData = httpClients.createBinary().get().uri(fileUrl).retrieve()
+                    .toEntity(byte[].class).getBody();
             return fileData != null ? fileData : new byte[0];
         } catch (Exception e) {
             log.error("Error downloading file from URL: {}", fileUrl, e);

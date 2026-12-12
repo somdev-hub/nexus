@@ -10,7 +10,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
@@ -24,7 +23,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nexus.nexusbuddy.model.entities.ClientConfig;
 
 import lombok.RequiredArgsConstructor;
-import reactor.core.publisher.Mono;
 
 /**
  * Modern WebClient-based REST client for NexusBuddy.
@@ -105,6 +103,10 @@ public class RestServices {
                 responseEntity = handleRegularRequest(url, payload, headers, method);
                 requestLog = payload != null ? serializePayload(payload) : null;
             }
+        } catch (org.springframework.web.reactive.function.client.WebClientResponseException e) {
+            // Forward the downstream status and body instead of masking it as a local 500.
+            responseEntity = new ResponseEntity<>(e.getResponseBodyAsString(), e.getStatusCode());
+            requestLog = payload != null ? serializePayload(payload) : null;
         } catch (Exception e) {
             responseEntity = new ResponseEntity<>("Exception occurred during REST call: " + e.getMessage(),
                     HttpStatus.INTERNAL_SERVER_ERROR);
@@ -225,10 +227,6 @@ public class RestServices {
                 .headers(h -> h.addAll(httpHeaders))
                 .body(BodyInserters.fromMultipartData(body))
                 .retrieve()
-                .onStatus(HttpStatusCode::isError, clientResponse -> clientResponse.bodyToMono(String.class)
-                        .defaultIfEmpty("Unknown error")
-                        .flatMap(errorBody -> Mono
-                                .error(new RuntimeException("HTTP " + clientResponse.statusCode() + ": " + errorBody))))
                 .toEntity(Object.class)
                 .block(defaultTimeout);
     }
@@ -246,10 +244,6 @@ public class RestServices {
                 .headers(h -> h.addAll(httpHeaders))
                 .bodyValue(payload)
                 .retrieve()
-                .onStatus(HttpStatusCode::isError, clientResponse -> clientResponse.bodyToMono(String.class)
-                        .defaultIfEmpty("Unknown error")
-                        .flatMap(errorBody -> Mono
-                                .error(new RuntimeException("HTTP " + clientResponse.statusCode() + ": " + errorBody))))
                 .toEntity(Object.class)
                 .block(defaultTimeout);
     }
