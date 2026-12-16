@@ -13,6 +13,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.sql.Timestamp;
@@ -169,5 +170,15 @@ public class GlobalExceptionHandler {
                         now(),
                         ex.getMessage() != null ? ex.getMessage() : "An unexpected error occurred");
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(body);
+    }
+
+    // Client aborted the connection (e.g. Prometheus scrape cancelled mid-response).
+    // Return plain text so no JSON converter is needed for text/plain content type.
+    @ExceptionHandler(AsyncRequestNotUsableException.class)
+    public ResponseEntity<String> handleAsyncRequestNotUsable(AsyncRequestNotUsableException ex) {
+        log.warn("Client aborted async request: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .contentType(org.springframework.http.MediaType.TEXT_PLAIN)
+                .body("Client aborted connection");
     }
 }

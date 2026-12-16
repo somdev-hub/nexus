@@ -41,7 +41,20 @@
       <artifactId>micrometer-registry-prometheus</artifactId>
     </dependency>
 
-    <!-- W3C trace context propagation plus OTLP export to the local Jaeger container. -->
+    <!-- OpenTelemetry SDK bean (required by micrometer-tracing-opentelemetry on Boot 4.0.1).
+         Excludes OTLP metrics registry — Jaeger does not accept metrics. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-opentelemetry</artifactId>
+      <exclusions>
+        <exclusion>
+          <groupId>io.micrometer</groupId>
+          <artifactId>micrometer-registry-otlp</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+
+    <!-- W3C trace context propagation plus OTLP trace export to Jaeger. -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-micrometer-tracing-opentelemetry</artifactId>
