@@ -14,7 +14,7 @@ public class LoginRequest {
     @Data
     @AllArgsConstructor
     @NoArgsConstructor
-    public static class ApplicantLoginRequest{
+    public static class ApplicantLoginRequest {
         private String personalEmail;
         private String password;
     }

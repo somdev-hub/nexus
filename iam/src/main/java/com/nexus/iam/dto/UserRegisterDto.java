@@ -1,10 +1,9 @@
 package com.nexus.iam.dto;
 
-import java.sql.Date;
-
 import com.nexus.iam.entities.OrgType;
-
 import lombok.Data;
+
+import java.sql.Date;
 
 @Data
 public class UserRegisterDto {

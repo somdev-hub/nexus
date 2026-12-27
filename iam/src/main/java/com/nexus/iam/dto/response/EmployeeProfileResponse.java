@@ -30,16 +30,29 @@ public class EmployeeProfileResponse {
     private CompensationDto compensation;
     private List<LeaveRecord> leaveRecords;
 
-    public record LeaveRecord(String leaveType, Double totalLeaves, Double leavesTaken, Double remainingLeaves) {
+    public record LeaveRecord(
+            String leaveType, Double totalLeaves, Double leavesTaken, Double remainingLeaves) {
     }
 
-    public record AttendanceRecord(LocalDateTime date, String status, LocalDateTime checkInTime, LocalDateTime checkOutTime,
-                                   Double hoursWorked, Double breakHours, Double overtimeHours) {
+    public record AttendanceRecord(
+            LocalDateTime date,
+            String status,
+            LocalDateTime checkInTime,
+            LocalDateTime checkOutTime,
+            Double hoursWorked,
+            Double breakHours,
+            Double overtimeHours) {
     }
 
-    public record HrDocuments(String documentName, String documentUrl, Timestamp uploadedOn, String documentType) {
+    public record HrDocuments(
+            String documentName, String documentUrl, Timestamp uploadedOn, String documentType) {
     }
 
-    public record PositionsHeld(String title, String department, LocalDateTime fromDate, LocalDateTime toDate, Double duration) {
+    public record PositionsHeld(
+            String title,
+            String department,
+            LocalDateTime fromDate,
+            LocalDateTime toDate,
+            Double duration) {
     }
 }

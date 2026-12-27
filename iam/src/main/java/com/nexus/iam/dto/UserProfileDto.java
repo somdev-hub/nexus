@@ -1,10 +1,10 @@
 package com.nexus.iam.dto;
 
-import java.sql.Date;
-import java.sql.Timestamp;
-
 import com.nexus.iam.entities.Gender;
 import lombok.Data;
+
+import java.sql.Date;
+import java.sql.Timestamp;
 
 @Data
 public class UserProfileDto {

@@ -1,11 +1,11 @@
 package com.nexus.iam.dto;
 
-import java.util.Map;
-
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import java.util.Map;
 
 /**
  * DTO for Keycloak User representation
@@ -25,4 +25,3 @@ public class KeycloakUserDto {
     private String password;
     private Map<String, Object> attributes;
 }
-

@@ -10,35 +10,36 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Custom DataMapper utility for converting Map objects to DTOs
- * Handles automatic date/time conversions for various formats
- * Supports LocalDateTime, java.sql.Date, and Timestamp conversions
+ * Custom DataMapper utility for converting Map objects to DTOs Handles automatic date/time
+ * conversions for various formats Supports LocalDateTime, java.sql.Date, and Timestamp conversions
  */
 public class DataMapper {
 
-    private static final List<DateTimeFormatter> DATETIME_FORMATTERS = List.of(
-            DateTimeFormatter.ISO_DATE_TIME,              // 2024-01-15T10:30:00
-            DateTimeFormatter.ISO_DATE_TIME.withZone(java.time.ZoneId.systemDefault()), // with timezone
-            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSZ"), // ISO with milliseconds
-            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS"),
-            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"),
-            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"),
-            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"),
-            DateTimeFormatter.ISO_LOCAL_DATE_TIME        // 2024-01-15T10:30:00
-    );
+    private static final List<DateTimeFormatter> DATETIME_FORMATTERS =
+            List.of(
+                    DateTimeFormatter.ISO_DATE_TIME, // 2024-01-15T10:30:00
+                    DateTimeFormatter.ISO_DATE_TIME.withZone(
+                            java.time.ZoneId.systemDefault()), // with timezone
+                    DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSZ"), // ISO with milliseconds
+                    DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS"),
+                    DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"),
+                    DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"),
+                    DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"),
+                    DateTimeFormatter.ISO_LOCAL_DATE_TIME // 2024-01-15T10:30:00
+            );
 
-    private static final List<DateTimeFormatter> DATE_FORMATTERS = List.of(
-            DateTimeFormatter.ISO_LOCAL_DATE,             // 2024-01-15
-            DateTimeFormatter.ofPattern("yyyy-MM-dd")
-    );
+    private static final List<DateTimeFormatter> DATE_FORMATTERS =
+            List.of(
+                    DateTimeFormatter.ISO_LOCAL_DATE, // 2024-01-15
+                    DateTimeFormatter.ofPattern("yyyy-MM-dd"));
 
     /**
-     * Convert a Map to a target DTO class
-     * Automatically handles type conversions including dates and times
+     * Convert a Map to a target DTO class Automatically handles type conversions including dates and
+     * times
      *
-     * @param source Source map with data
+     * @param source      Source map with data
      * @param targetClass Target DTO class
-     * @param <T> Generic type parameter
+     * @param <T>         Generic type parameter
      * @return Instance of target class with mapped data
      */
     public static <T> T mapToObject(Map<String, Object> source, Class<T> targetClass) {
@@ -62,32 +63,32 @@ public class DataMapper {
 
             return target;
         } catch (Exception e) {
-            throw new RuntimeException("Failed to map to " + targetClass.getSimpleName() + ": " + e.getMessage(), e);
+            throw new RuntimeException(
+                    "Failed to map to " + targetClass.getSimpleName() + ": " + e.getMessage(), e);
         }
     }
 
     /**
      * Convert a List of Maps to a List of target DTO objects
      *
-     * @param sources List of source maps
+     * @param sources     List of source maps
      * @param targetClass Target DTO class
-     * @param <T> Generic type parameter
+     * @param <T>         Generic type parameter
      * @return List of target objects
      */
-    public static <T> List<T> mapToObjectList(List<Map<String, Object>> sources, Class<T> targetClass) {
+    public static <T> List<T> mapToObjectList(
+            List<Map<String, Object>> sources, Class<T> targetClass) {
         if (sources == null || sources.isEmpty()) {
             return new ArrayList<>();
         }
 
-        return sources.stream()
-                .map(source -> mapToObject(source, targetClass))
-                .toList();
+        return sources.stream().map(source -> mapToObject(source, targetClass)).toList();
     }
 
     /**
      * Convert value to target type with support for date/time conversions
      *
-     * @param value Source value
+     * @param value      Source value
      * @param targetType Target type class
      * @return Converted value
      */
@@ -170,8 +171,7 @@ public class DataMapper {
     }
 
     /**
-     * Convert value to LocalDateTime
-     * Handles multiple date/time formats
+     * Convert value to LocalDateTime Handles multiple date/time formats
      */
     private static LocalDateTime convertToLocalDateTime(Object value) {
         if (value == null) {
@@ -219,8 +219,7 @@ public class DataMapper {
     }
 
     /**
-     * Convert value to java.sql.Date
-     * Handles multiple date formats
+     * Convert value to java.sql.Date Handles multiple date formats
      */
     private static Date convertToSqlDate(Object value) {
         if (value == null) {
@@ -254,8 +253,7 @@ public class DataMapper {
     }
 
     /**
-     * Convert value to java.sql.Timestamp
-     * Handles multiple timestamp formats
+     * Convert value to java.sql.Timestamp Handles multiple timestamp formats
      */
     private static Timestamp convertToTimestamp(Object value) {
         if (value == null) {
@@ -302,10 +300,10 @@ public class DataMapper {
     /**
      * Extract a specific field from a map and convert to target type
      *
-     * @param map Source map
-     * @param key Field key
+     * @param map        Source map
+     * @param key        Field key
      * @param targetType Target type
-     * @param <T> Generic type parameter
+     * @param <T>        Generic type parameter
      * @return Converted value or null if key not found
      */
     @SuppressWarnings("unchecked")
@@ -325,14 +323,15 @@ public class DataMapper {
     /**
      * Extract a list field from a map and convert each element
      *
-     * @param map Source map
-     * @param key Field key
+     * @param map         Source map
+     * @param key         Field key
      * @param elementType Target element type
-     * @param <T> Generic type parameter
+     * @param <T>         Generic type parameter
      * @return List of converted elements or empty list if key not found
      */
     @SuppressWarnings("unchecked")
-    public static <T> List<T> extractListField(Map<String, Object> map, String key, Class<T> elementType) {
+    public static <T> List<T> extractListField(
+            Map<String, Object> map, String key, Class<T> elementType) {
         if (map == null) {
             return new ArrayList<>();
         }
@@ -355,14 +354,12 @@ public class DataMapper {
         }
 
         // Otherwise convert each element directly
-        return sourceList.stream()
-                .map(item -> (T) convertValue(item, elementType))
-                .toList();
+        return sourceList.stream().map(item -> (T) convertValue(item, elementType)).toList();
     }
 
     /**
-     * Extract a list field from a map (for lists of Maps only)
-     * Returns List<Map<String, Object>> directly without type conversion
+     * Extract a list field from a map (for lists of Maps only) Returns List<Map<String, Object>>
+     * directly without type conversion
      *
      * @param map Source map
      * @param key Field key
@@ -403,6 +400,3 @@ public class DataMapper {
         return (Map<String, Object>) value;
     }
 }
-
-
-

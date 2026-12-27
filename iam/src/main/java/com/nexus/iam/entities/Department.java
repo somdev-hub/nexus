@@ -1,11 +1,11 @@
 package com.nexus.iam.entities;
 
-import jakarta.persistence.*;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
 
 import java.sql.Timestamp;
 import java.util.ArrayList;
@@ -18,7 +18,7 @@ import java.util.Set;
 @Table(name = "t_departments", schema = "iam")
 @NoArgsConstructor
 @AllArgsConstructor
-@lombok.ToString(exclude = { "departmentHead", "members", "organization", "teams" })
+@lombok.ToString(exclude = {"departmentHead", "members", "organization", "teams"})
 public class Department {
 
     @Id
@@ -33,11 +33,19 @@ public class Department {
     private User departmentHead;
 
     @ManyToMany(fetch = FetchType.LAZY, cascade = CascadeType.REMOVE)
-    @JoinTable(name = "t_department_members", schema = "iam", joinColumns = @JoinColumn(name = "department_id"), inverseJoinColumns = @JoinColumn(name = "user_id"))
+    @JoinTable(
+            name = "t_department_members",
+            schema = "iam",
+            joinColumns = @JoinColumn(name = "department_id"),
+            inverseJoinColumns = @JoinColumn(name = "user_id"))
     private List<User> members = new ArrayList<>();
 
     @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(name = "t_department_roles", schema = "iam", joinColumns = @JoinColumn(name = "department_id"), inverseJoinColumns = @JoinColumn(name = "role_id"))
+    @JoinTable(
+            name = "t_department_roles",
+            schema = "iam",
+            joinColumns = @JoinColumn(name = "department_id"),
+            inverseJoinColumns = @JoinColumn(name = "role_id"))
     private Set<Role> roles = new HashSet<>();
 
     @ManyToOne

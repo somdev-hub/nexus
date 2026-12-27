@@ -17,4 +17,11 @@ public interface PayrollService {
     ResponseEntity<?> getPayrollGraphs(PayrollGraphRequestDto requestBody);
 
     ResponseEntity<?> getPayrollInsights(Long orgId, String month, Integer year);
+
+    /**
+     * All monthly payouts (payrolls) for an employee, latest first.
+     * @param employeeId employee (IAM user) id
+     * @param orgId optional organization id filter; when null no org filtering is applied
+     */
+    ResponseEntity<?> getEmployeePayouts(Long employeeId, Long orgId);
 }

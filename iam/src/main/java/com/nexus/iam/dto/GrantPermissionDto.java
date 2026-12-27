@@ -17,5 +17,4 @@ public class GrantPermissionDto {
     private Long departmentId;
     private String resourceUrl;
     private String featureId;
-
 }

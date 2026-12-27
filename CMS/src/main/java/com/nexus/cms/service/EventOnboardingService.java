@@ -26,7 +26,7 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.ObjectUtils;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.io.ByteArrayInputStream;
@@ -48,7 +48,7 @@ public class EventOnboardingService {
 	private final CommonUtils commonUtils;
 	private final RestService restService;
 	private final ModelMapper modelMapper;
-	private final RestTemplate restTemplate;
+	private final RestClient restClient;
 	private final JavaMailSender javaMailSender;
 	private final KafkaBacklogService kafkaBacklogService;
 	private final KafkaBacklogsRepo kafkaBacklogsRepo;
@@ -278,12 +278,29 @@ public class EventOnboardingService {
 				mailTriggerDto.getTemplateParams().forEach(param -> paramMap.put(param.getKey(), param.getValue()));
 			}
 			String templateHtmlUrl = eventTemplate.getTemplateHtmlUrl();
-			// fetch the html content
-			String templateHtml = restTemplate.getForObject(templateHtmlUrl, String.class);
-			if (ObjectUtils.isEmpty(templateHtml)) {
+			// fetch the html content (may be encrypted or plain HTML)
+			String templateHtmlEncrypted = restClient.get().uri(templateHtmlUrl).retrieve().body(String.class);
+			if (ObjectUtils.isEmpty(templateHtmlEncrypted)) {
 				throw new ServiceLevelException("EventOnboardingService",
 						"Failed to fetch template HTML content from URL: " + templateHtmlUrl, "triggerMail",
 						"TemplateFetchException", "DMS did not return template content");
+			}
+			String templateHtml;
+			if (templateHtmlEncrypted.trim().startsWith("<!DOCTYPE html>")) {
+				// Plain HTML — use as-is
+				templateHtml = templateHtmlEncrypted;
+			} else {
+				// Encrypted content — decrypt before use
+				try {
+					templateHtml = com.nexus.nexusencryption.NexusEncryption.decrypt(templateHtmlEncrypted);
+				} catch (Exception e) {
+					throw new ServiceLevelException("EventOnboardingService",
+							"Failed to decrypt template HTML content from URL: " + templateHtmlUrl
+									+ ". Reason: " + e.getMessage(), "triggerMail", "TemplateDecryptionException",
+							"Decryption failed. The template content is not valid encrypted data or the encryption key is incorrect. "
+									+ "Please ensure the template stored in DMS is encrypted with NexusEncryption.encrypt(), "
+									+ "or upload it as plain HTML starting with <!DOCTYPE html>.");
+				}
 			}
 			String subject = eventTemplate.getEventSubject();
 			// placeholders are present in this fashion: ${key}

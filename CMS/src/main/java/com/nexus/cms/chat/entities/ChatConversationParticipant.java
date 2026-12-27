@@ -16,7 +16,10 @@ import java.util.List;
 
 @Data
 @Entity
-@Table(name = "t_chat_conversation_participants", schema = "cms")
+@Table(name = "t_chat_conversation_participants", schema = "cms", indexes = {
+        @Index(name = "idx_chat_part_participant", columnList = "participant_id"),
+        @Index(name = "idx_chat_part_conv", columnList = "chat_conversation_id")
+})
 public class ChatConversationParticipant {
 
     @Id
@@ -60,9 +63,44 @@ public class ChatConversationParticipant {
 
     private Long lastMessageId;
 
+    // Inter-org support: track participant's organization
+    @Column(name = "org_id")
+    private Long orgId;
+
+    @Column(name = "org_name")
+    private String orgName;
+
+    @Column(name = "org_type", length = 50)
+    private String orgType; // RETAILER, SUPPLIER, LOGISTICS
+
+    @Column(name = "is_admin")
+    private Boolean isAdmin; // Group admin flag
+
+    @Column(name = "is_blocked")
+    private Boolean isBlocked = false; // User has blocked this conversation
+
+    @Column(name = "is_muted")
+    private Boolean isMuted = false; // User has muted notifications for this conversation
+
     @PrePersist
     public void prePersist() {
         this.isActive = true;
+        if (this.isBlocked == null) {
+            this.isBlocked = false;
+        }
+        if (this.isMuted == null) {
+            this.isMuted = false;
+        }
+    }
+
+    @PostLoad
+    public void postLoad() {
+        if (this.isBlocked == null) {
+            this.isBlocked = false;
+        }
+        if (this.isMuted == null) {
+            this.isMuted = false;
+        }
     }
 
     @ToString.Exclude

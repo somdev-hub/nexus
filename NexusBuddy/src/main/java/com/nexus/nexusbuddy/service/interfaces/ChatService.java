@@ -1,5 +1,7 @@
 package com.nexus.nexusbuddy.service.interfaces;
 
+import com.nexus.nexusbuddy.payload.BotChatRequest;
+import com.nexus.nexusbuddy.payload.BotChatResponse;
 import com.nexus.nexusbuddy.payload.ChatRequest;
 import com.nexus.nexusbuddy.payload.ChatResponse;
 import org.springframework.http.ResponseEntity;
@@ -65,6 +67,18 @@ public interface ChatService {
      * @return Chat response
      */
     ResponseEntity<ChatResponse> chatByDomain(ChatRequest request, String domain);
+
+    /**
+     * Answer a mention from inside a conversation.
+     *
+     * <p>Only the tools of the {@code Nexus Chat Tools} client are available and the scope is the
+     * organization supplied by CMS. The result is a draft that the asker reviews before it is
+     * shared with the conversation.
+     *
+     * @param request bot chat request
+     * @return draft answer
+     */
+    BotChatResponse chatForBot(BotChatRequest request);
 
     /**
      * Stream dummy logs for testing the chat UI without invoking LLM.

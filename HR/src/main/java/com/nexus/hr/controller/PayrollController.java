@@ -59,6 +59,20 @@ public class PayrollController {
         return payrollService.getPayrollInsights(orgId, month, year);
     }
 
+    @LogActivity("Employee payouts")
+    @GetMapping("/employee-payouts")
+    public ResponseEntity<?> getEmployeePayouts(@RequestParam Long employeeId,
+                                                @RequestParam(required = false) Long orgId,
+                                                @RequestHeader("Authorization") String authorization) {
+        if (ObjectUtils.isEmpty(authorization) || !commonUtils.validateToken(authorization)) {
+            throw new UnauthorizedException(
+                    "Unauthorized: Invalid or missing token",
+                    "Please provide a valid token in the Authorization header to access this resource."
+            );
+        }
+        return payrollService.getEmployeePayouts(employeeId, orgId);
+    }
+
 
 
 }

@@ -11,8 +11,8 @@ import org.springframework.context.annotation.Configuration;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Centralized Caffeine Cache Configuration
- * Configures local in-memory caching using Caffeine for improved application performance
+ * Centralized Caffeine Cache Configuration Configures local in-memory caching using Caffeine for
+ * improved application performance
  */
 @Configuration
 @EnableCaching
@@ -23,6 +23,7 @@ public class CacheConfig {
      * Cache names used throughout the application
      */
     public static final String ORGANIZATION_CACHE = "organizations";
+
     public static final String EMPLOYEE_DETAILS_CACHE = "employeeDetails";
     public static final String EMPLOYEE_DIRECTORY_CACHE = "employeeDirectory";
     public static final String EMPLOYEE_INSIGHTS_CACHE = "employeeInsights";
@@ -35,31 +36,31 @@ public class CacheConfig {
      */
     @Bean
     public CacheManager cacheManager() {
-        CaffeineCacheManager cacheManager = new CaffeineCacheManager(
-                ORGANIZATION_CACHE,
-                EMPLOYEE_DETAILS_CACHE,
-                EMPLOYEE_DIRECTORY_CACHE,
-                EMPLOYEE_INSIGHTS_CACHE,
-                USER_ORGANIZATION_DETAILS_CACHE
-        );
+        CaffeineCacheManager cacheManager =
+                new CaffeineCacheManager(
+                        ORGANIZATION_CACHE,
+                        EMPLOYEE_DETAILS_CACHE,
+                        EMPLOYEE_DIRECTORY_CACHE,
+                        EMPLOYEE_INSIGHTS_CACHE,
+                        USER_ORGANIZATION_DETAILS_CACHE);
 
         // Set default cache configuration
-        cacheManager.setCaffeine(Caffeine.newBuilder()
-                // Maximum size of cache entries
-                .maximumSize(1000)
-                // Expire entries after they have been accessed
-                .expireAfterAccess(10, TimeUnit.MINUTES)
-                // Enable statistics for monitoring
-                .recordStats()
-        );
+        cacheManager.setCaffeine(
+                Caffeine.newBuilder()
+                        // Maximum size of cache entries
+                        .maximumSize(1000)
+                        // Expire entries after they have been accessed
+                        .expireAfterAccess(10, TimeUnit.MINUTES)
+                        // Enable statistics for monitoring
+                        .recordStats());
 
         log.info("Caffeine Cache Manager initialized with {} cache names", 5);
         return cacheManager;
     }
 
     /**
-     * Gets default cache configuration builder
-     * Used for creating consistent cache behavior across the application
+     * Gets default cache configuration builder Used for creating consistent cache behavior across the
+     * application
      *
      * @return Caffeine builder with default settings
      */
@@ -106,4 +107,3 @@ public class CacheConfig {
                 .recordStats();
     }
 }
-

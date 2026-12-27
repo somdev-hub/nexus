@@ -8,6 +8,7 @@ import com.nexus.iam.entities.User;
 import com.nexus.iam.utils.Logger;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -27,15 +28,12 @@ import java.sql.Timestamp;
  */
 @Aspect
 @Component
+@RequiredArgsConstructor
 public class ActivityLoggingAspect {
 
     private final Logger logger;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
-
-    public ActivityLoggingAspect(Logger logger) {
-        this.logger = logger;
-    }
 
     /**
      * Around advice for logging all annotated methods

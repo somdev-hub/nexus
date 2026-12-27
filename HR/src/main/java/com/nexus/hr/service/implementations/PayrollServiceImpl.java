@@ -498,6 +498,142 @@ public class PayrollServiceImpl implements PayrollService {
         }
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public ResponseEntity<?> getEmployeePayouts(Long employeeId, Long orgId) {
+        if (ObjectUtils.isEmpty(employeeId)) {
+            throw new ServiceLevelException(
+                    "PayrollService",
+                    "Failed to get employee payouts due to missing parameters",
+                    "getEmployeePayouts",
+                    "MissingParameters",
+                    "Employee ID is a required parameter for fetching employee payouts."
+            );
+        }
+
+        try {
+            log.info("Fetching payouts for employeeId: {}, orgId: {}", employeeId, orgId);
+
+            List<Payroll> payrolls = payrollRepo.findByCompensationHrEntityEmployeeId(employeeId);
+
+            List<Payroll> filtered = payrolls.stream()
+                    .filter(p -> orgId == null || matchesOrg(p, orgId))
+                    .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+
+            // Latest payout first: year desc, month desc, paidOn desc
+            filtered.sort((a, b) -> {
+                int yearA = a.getYear() != null ? a.getYear() : 0;
+                int yearB = b.getYear() != null ? b.getYear() : 0;
+                if (yearA != yearB) return Integer.compare(yearB, yearA);
+
+                int monthA = monthNumber(a.getMonth());
+                int monthB = monthNumber(b.getMonth());
+                if (monthA != monthB) return Integer.compare(monthB, monthA);
+
+                Timestamp paidA = a.getPaidOn();
+                Timestamp paidB = b.getPaidOn();
+                if (paidA == null && paidB == null) return 0;
+                if (paidA == null) return 1;
+                if (paidB == null) return -1;
+                return paidB.compareTo(paidA);
+            });
+
+            List<EmployeePayoutDto> payouts = filtered.stream()
+                    .map(this::toPayoutDto)
+                    .toList();
+
+            log.info("Found {} payouts for employeeId: {}", payouts.size(), employeeId);
+            return new ResponseEntity<>(payouts, HttpStatus.OK);
+
+        } catch (ServiceLevelException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            log.error("Error while fetching payouts for employeeId: {}", employeeId, e);
+            throw new ServiceLevelException(
+                    "PayrollService",
+                    "Failed to get employee payouts",
+                    "getEmployeePayouts",
+                    e.getClass().getSimpleName(),
+                    e.getMessage()
+            );
+        }
+    }
+
+    private boolean matchesOrg(Payroll payroll, Long orgId) {
+        Compensation compensation = payroll.getCompensation();
+        if (compensation == null || compensation.getHrEntity() == null) return false;
+        return orgId.equals(compensation.getHrEntity().getOrg());
+    }
+
+    private int monthNumber(String month) {
+        if (month == null || month.isBlank()) return 0;
+        try {
+            return java.time.Month.valueOf(month.trim().toUpperCase(Locale.ROOT)).getValue();
+        } catch (IllegalArgumentException e) {
+            return 0;
+        }
+    }
+
+    private EmployeePayoutDto toPayoutDto(Payroll payroll) {
+        Compensation compensation = payroll.getCompensation();
+        HrEntity hrEntity = compensation != null ? compensation.getHrEntity() : null;
+
+        List<EmployeePayoutDto.PayoutLineDto> bonuses = ObjectUtils.isEmpty(payroll.getPayrollBonuses())
+                ? List.of()
+                : payroll.getPayrollBonuses().stream()
+                        .map(b -> EmployeePayoutDto.PayoutLineDto.builder()
+                                .type(b.getBonusType())
+                                .amount(b.getAmount())
+                                .build())
+                        .toList();
+
+        List<EmployeePayoutDto.PayoutLineDto> deductions = ObjectUtils.isEmpty(payroll.getPayrollDeductions())
+                ? List.of()
+                : payroll.getPayrollDeductions().stream()
+                        .map(d -> EmployeePayoutDto.PayoutLineDto.builder()
+                                .type(d.getDeductionType())
+                                .amount(d.getAmount())
+                                .description(d.getDescription())
+                                .build())
+                        .toList();
+
+        HrDocumentDto salarySlip = null;
+        if (payroll.getSalarySlip() != null) {
+            HrDocument slip = payroll.getSalarySlip();
+            salarySlip = new HrDocumentDto();
+            salarySlip.setHrDocumentId(slip.getHrDocumentId());
+            salarySlip.setDocumentName(slip.getDocumentName());
+            salarySlip.setHrDocumentType(slip.getHrDocumentType());
+            salarySlip.setDocumentUrl(slip.getDocumentUrl());
+        }
+
+        String paidOn = payroll.getPaidOn() != null ? payroll.getPaidOn().toInstant().toString() : null;
+        String paymentStatus = payroll.getPaymentStatus() != null ? payroll.getPaymentStatus().name() : null;
+
+        return EmployeePayoutDto.builder()
+                .payrollId(payroll.getPayrollId())
+                .employeeId(hrEntity != null ? hrEntity.getEmployeeId() : null)
+                .orgId(hrEntity != null ? hrEntity.getOrg() : null)
+                .month(payroll.getMonth())
+                .monthNumber(monthNumber(payroll.getMonth()))
+                .year(payroll.getYear())
+                .basePay(payroll.getBasePay())
+                .hra(payroll.getHra())
+                .totalBonuses(payroll.getTotalBonuses())
+                .totalDeductions(payroll.getTotalDeductions())
+                .pf(payroll.getPf())
+                .others(payroll.getOthers())
+                .grossPay(payroll.getGrossPay())
+                .netPay(payroll.getNetPay())
+                .paymentStatus(paymentStatus)
+                .paidOn(paidOn)
+                .paymentReferenceId(payroll.getPaymentReferenceId())
+                .salarySlip(salarySlip)
+                .bonuses(bonuses)
+                .deductions(deductions)
+                .build();
+    }
+
     private String generateTransactionReference() {
         // APR_2026_uuid
         return LocalDate.now(ZoneId.of("Asia/Kolkata")).getMonth().name() + "_" + LocalDate.now().getYear() + "_" + UUID.randomUUID();

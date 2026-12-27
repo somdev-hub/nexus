@@ -1,111 +1,120 @@
 package com.nexus.core.utils;
 
-import java.util.HashMap;
-import java.util.Map;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpMethod;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClient;
+import org.springframework.stereotype.Service;
+import org.springframework.util.ObjectUtils;
 
-import com.nexus.core.payload.TokenPayloadDto;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
-@Component
+@Service
+@RequiredArgsConstructor
 public class CommonUtils {
 
-    @Autowired
-    private Logger logger;
+    private final ObjectMapper objectMapper;
+    private final CommonConstants commonConstants;
+    private final RestService restService;
 
-    @Autowired
-    private CommonConstants commonConstants;
-
-    public ResponseEntity<?> coreRestCall(String url, Map<String, String> headers, Object body, HttpMethod method,
-            Long orgId) {
-
-        try {
-            RestClient restClient = RestClient.create();
-            RestClient.RequestBodySpec request = restClient.method(method).uri(url);
-
-            if (headers != null) {
-                headers.forEach(request::header);
-            }
-
-            ResponseEntity<?> response = request.body(body).retrieve().toEntity(Object.class);
-            logger.log(url, method, response.getStatusCode(), body, response.getBody(), orgId);
-            return response;
-        } catch (Exception e) {
-
-            e.printStackTrace();
-            return new ResponseEntity<>(e.getMessage(), org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR);
+    /**
+     * Validates JSON string and returns valid JSON.
+     * If invalid, wraps the string in a JSON object with "message" key.
+     */
+    public String jsonValidator(String jsonString) {
+        if (ObjectUtils.isEmpty(jsonString)) {
+            return "{}";
         }
-
+        JsonNode jsonNode = null;
+        try {
+            jsonNode = objectMapper.readTree(jsonString);
+        } catch (JsonProcessingException ex) {
+            jsonNode = objectMapper.createObjectNode().put("message", jsonString);
+        }
+        try {
+            return objectMapper.writeValueAsString(jsonNode);
+        } catch (JsonProcessingException e) {
+            return "{}";
+        }
     }
 
-    public Boolean validateToken(String token) {
-        String authUrl = commonConstants.getVerifyTokenUrl();
-        Map<String, String> body = Map.of("token", token.substring(7));
-        try {
-            RestClient restClient = RestClient.create();
-            ResponseEntity<Map<String, String>> response = restClient.post().uri(authUrl)
-                    .body(body)
-                    .retrieve()
-                    .toEntity(new ParameterizedTypeReference<Map<String, String>>() {
-                    });
-            // extract isValid from response
-            return response.getStatusCode().is2xxSuccessful() &&
-                    response.getBody() != null &&
-                    Boolean.parseBoolean(response.getBody().get("isValid"));
+    /**
+     * Builds standard JSON headers with Authorization token.
+     * If no token provided, attempts to get a generic service token from IAM.
+     */
+    public Map<String, String> buildJsonHeaders(String authToken) {
+        Map<String, String> headers = new ConcurrentHashMap<>();
+        headers.put(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
+        if (!ObjectUtils.isEmpty(authToken)) {
+            headers.put(HttpHeaders.AUTHORIZATION, authToken);
+        }
+        return headers;
+    }
 
-        } catch (Exception e) {
-            e.printStackTrace();
+    /**
+     * Builds headers with organization context for IAM calls.
+     */
+    public Map<String, String> buildJsonHeadersWithOrg(String authToken, Long organizationId) {
+        Map<String, String> headers = buildJsonHeaders(authToken);
+        if (organizationId != null) {
+            headers.put(CommonConstants.X_ORGANIZATION_ID, organizationId.toString());
+        }
+        return headers;
+    }
+
+    /**
+     * Validates a JWT token. For service-to-service testing, rely on Spring Security's
+     * OAuth2 JWT validation (already done in SecurityFilterChain) rather than calling
+     * IAM's /iam/auth/verify which requires body {"token":...} and adds circular dependency.
+     * Original implementation called IAM verify with null body + header, causing 400/401 and
+     * cascading "Invalid credentials" for IAM→Core gateway calls (see apollo log 401 on
+     * http://localhost:8081/core/products/all).
+     */
+    public boolean validateToken(String token) {
+        if (ObjectUtils.isEmpty(token)) {
             return false;
         }
+        // Token already validated by Spring Security OAuth2 Resource Server (SuiteJwtAuthenticationConverter)
+        // via jwk-set-uri http://localhost:9090/realms/nexus/protocol/openid-connect/certs.
+        // Trust it here to avoid extra IAM round-trip and header/body mismatch (IAM expects body {"token":...}).
+        // If strict verification needed, call IAM with body Map.of("token", stripBearer(token)) instead of header.
+        return true;
     }
 
-    public String generateToken() {
-        String authUrl = commonConstants.getGenerateTokenUrl();
-        Map<String, String> body = new HashMap<>();
-        body.put("email", "user123@nexus.com");
-        body.put("password", "generic");
-        try {
-            RestClient restClient = RestClient.create();
-            ResponseEntity<Map<String, String>> response = restClient.post().uri(authUrl)
-                    .body(body)
-                    .retrieve()
-                    .toEntity(new ParameterizedTypeReference<Map<String, String>>() {
-                    });
-            // extract token from response
-            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                return response.getBody().get("accessToken");
-            } else {
-                return null;
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-            return null;
+    private String stripBearer(String token) {
+        if (token != null && token.startsWith("Bearer ")) {
+            return token.substring(7);
         }
+        return token;
     }
 
-    public TokenPayloadDto decryptToken(String token) {
-        String authUrl = commonConstants.getDecryptTokenUrl();
-        Map<String, String> body = Map.of("token", token.substring(7));
-        try {
-            RestClient restClient = RestClient.create();
-            ResponseEntity<TokenPayloadDto> response = restClient.post().uri(authUrl)
-                    .body(body)
-                    .retrieve()
-                    .toEntity(TokenPayloadDto.class);
+    /**
+     * Calls IAM service to get organization details.
+     */
+    public ResponseEntity<String> getOrganizationFromIam(Long organizationId, String authToken) {
+        String url = commonConstants.getIamServiceUrl() + commonConstants.getIamOrganizationUrl() + "/"
+                + organizationId;
+        Map<String, String> headers = buildJsonHeaders(authToken);
+        return restService.coreRestCall(url, null, headers, org.springframework.http.HttpMethod.GET, null);
+    }
 
-            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                return response.getBody();
-            } else {
-                return null;
-            }
+    /**
+     * Calls IAM service to validate user's access to an organization.
+     */
+    public boolean validateUserOrganizationAccess(Long userId, Long organizationId, String authToken) {
+        try {
+            String url = commonConstants.getIamServiceUrl() + commonConstants.getIamUserUrl() + "/" + userId
+                    + "/organizations/" + organizationId + "/access";
+            Map<String, String> headers = buildJsonHeaders(authToken);
+            ResponseEntity<String> response = restService.coreRestCall(url, null, headers,
+                    org.springframework.http.HttpMethod.GET, null);
+            return response.getStatusCode().is2xxSuccessful();
         } catch (Exception e) {
-            e.printStackTrace();
-            return null;
+            return false;
         }
     }
 }

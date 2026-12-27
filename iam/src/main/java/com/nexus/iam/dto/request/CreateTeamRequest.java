@@ -1,6 +1,5 @@
 package com.nexus.iam.dto.request;
 
-import com.nexus.iam.entities.enums.TeamRole;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;

@@ -1,5 +1,6 @@
 package com.nexus.cms.chat.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.nexus.cms.chat.enums.ChatConversationType;
 import lombok.Data;
 
@@ -22,5 +23,11 @@ public class ChatConversationQuickResponseDto {
     private String otherParticipantName;
     private Long otherParticipantId;
     private String otherParticipantAvatar;
+    @JsonProperty("isInterOrg")
+    private Boolean isInterOrg;
+    @JsonProperty("isMuted")
+    private Boolean isMuted;
+    @JsonProperty("isBlocked")
+    private Boolean isBlocked;
 
 }

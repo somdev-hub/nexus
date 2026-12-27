@@ -1,8 +1,9 @@
 package com.nexus.iam.controller;
 
+import com.nexus.iam.annotation.LogActivity;
 import com.nexus.iam.dto.KeycloakUserDto;
 import com.nexus.iam.dto.LoginResponse;
-import com.nexus.iam.service.KeycloakUserSyncService;
+import com.nexus.iam.service.interfaces.KeycloakUserSyncService;
 import com.nexus.iam.utils.WebConstants;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
@@ -21,13 +22,12 @@ import java.util.Set;
 
 /**
  * OAuth2 Controller for Keycloak Integration (Phase 2)
- * 
- * This controller handles OAuth2 authentication flow with Keycloak.
- * 
- * Endpoints:
- * - POST /iam/auth/oauth2/callback - Handle authorization code from Keycloak
- * - POST /iam/auth/oauth2/validate-and-sync - Validate Keycloak token and sync user
- * - GET /iam/auth/oauth2/logout - Logout from Keycloak
+ *
+ * <p>This controller handles OAuth2 authentication flow with Keycloak.
+ *
+ * <p>Endpoints: - POST /iam/auth/oauth2/callback - Handle authorization code from Keycloak - POST
+ * /iam/auth/oauth2/validate-and-sync - Validate Keycloak token and sync user - GET
+ * /iam/auth/oauth2/logout - Logout from Keycloak
  */
 @Slf4j
 @RestController
@@ -42,26 +42,26 @@ public class OAuth2Controller {
     private final RestClient restClient;
 
     /**
-     * Handle OAuth2 callback from Keycloak
-     * Frontend redirects here after user authenticates with Keycloak
-     * 
-     * @param code Authorization code from Keycloak
+     * Handle OAuth2 callback from Keycloak Frontend redirects here after user authenticates with
+     * Keycloak
+     *
+     * @param code  Authorization code from Keycloak
      * @param state State parameter (CSRF protection)
      * @return LoginResponse with tokens and user data
      */
+    @LogActivity("Handle Callback")
     @PostMapping("/callback")
     @CircuitBreaker(name = "keycloak-auth", fallbackMethod = "callbackFallback")
     @Retry(name = "keycloak-auth")
     public ResponseEntity<?> handleCallback(
-            @RequestParam String code,
-            @RequestParam(required = false) String state) {
-        
+            @RequestParam String code, @RequestParam(required = false) String state) {
+
         try {
             log.info("OAuth2 callback received with code: {}", code.substring(0, 10) + "...");
 
             // Step 1: Exchange authorization code for tokens with Keycloak
             Map<String, Object> tokenResponse = exchangeCodeForToken(code);
-            
+
             if (tokenResponse == null || !tokenResponse.containsKey("access_token")) {
                 log.error("Failed to get access token from Keycloak");
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -86,7 +86,7 @@ public class OAuth2Controller {
 
     /**
      * Exchange authorization code for tokens with Keycloak
-     * 
+     *
      * @param code Authorization code
      * @return Token response from Keycloak
      */
@@ -95,21 +95,29 @@ public class OAuth2Controller {
             log.debug("Exchanging authorization code with Keycloak");
 
             String tokenUrl = webConstants.getKeycloakTokenUrl();
-            
-            Map<String, String> body = Map.of(
-                    "grant_type", "authorization_code",
-                    "code", code,
-                    "client_id", webConstants.getKeycloakClientId(),
-                    "client_secret", webConstants.getKeycloakClientSecret(),
-                    "redirect_uri", "http://localhost:3000/auth/callback"  // Frontend callback URL
-            );
 
-            ResponseEntity<Map> response = restClient.post()
-                    .uri(tokenUrl)
-                    .header("Content-Type", "application/x-www-form-urlencoded")
-                    .body(body)
-                    .retrieve()
-                    .toEntity(Map.class);
+            Map<String, String> body =
+                    Map.of(
+                            "grant_type",
+                            "authorization_code",
+                            "code",
+                            code,
+                            "client_id",
+                            webConstants.getKeycloakClientId(),
+                            "client_secret",
+                            webConstants.getKeycloakClientSecret(),
+                            "redirect_uri",
+                            "http://localhost:3000/auth/callback" // Frontend callback URL
+                    );
+
+            ResponseEntity<Map> response =
+                    restClient
+                            .post()
+                            .uri(tokenUrl)
+                            .header("Content-Type", "application/x-www-form-urlencoded")
+                            .body(body)
+                            .retrieve()
+                            .toEntity(Map.class);
 
             if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                 log.info("Successfully obtained tokens from Keycloak");
@@ -127,10 +135,11 @@ public class OAuth2Controller {
 
     /**
      * Validate Keycloak JWT token and sync user to IAM database (lazy-load)
-     * 
+     *
      * @param authHeader Authorization header with Bearer token
      * @return LoginResponse with synced user data
      */
+    @LogActivity("Validate and Sync")
     @PostMapping("/validate-and-sync")
     @CircuitBreaker(name = "keycloak-auth", fallbackMethod = "validateAndSyncFallback")
     @Retry(name = "keycloak-auth")
@@ -163,14 +172,15 @@ public class OAuth2Controller {
     /**
      * Internal method to validate token and sync user
      */
-    private ResponseEntity<?> validateAndSyncUser(String accessToken, String refreshToken, Long expiresIn) {
+    private ResponseEntity<?> validateAndSyncUser(
+            String accessToken, String refreshToken, Long expiresIn) {
         try {
             // Decode JWT without verifying signature (already verified above or by JwtDecoder)
             Jwt jwt = jwtDecoder.decode(accessToken);
 
             // Extract user data from JWT
             KeycloakUserDto userDto = keycloakUserSyncService.extractUserFromToken(accessToken);
-            
+
             if (userDto == null) {
                 log.error("Failed to extract user data from token");
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -186,17 +196,18 @@ public class OAuth2Controller {
             log.info("User synced to IAM database: userId={}, email={}", userId, userDto.getEmail());
 
             // Build response
-            LoginResponse response = LoginResponse.builder()
-                    .accessToken(accessToken)
-                    .refreshToken(refreshToken != null ? refreshToken : accessToken)
-                    .tokenType("Bearer")
-                    .expiresIn(expiresIn)
-                    .email(userDto.getEmail())
-                    .name(userDto.getFirstName() + " " + userDto.getLastName())
-                    .userId(userId)
-                    .orgId(null) // Will be loaded from database if available
-                    .role(roles.stream().findFirst().map(r -> "ROLE_" + r).orElse("ROLE_USER"))
-                    .build();
+            LoginResponse response =
+                    LoginResponse.builder()
+                            .accessToken(accessToken)
+                            .refreshToken(refreshToken != null ? refreshToken : accessToken)
+                            .tokenType("Bearer")
+                            .expiresIn(expiresIn)
+                            .email(userDto.getEmail())
+                            .name(userDto.getFirstName() + " " + userDto.getLastName())
+                            .userId(userId)
+                            .orgId(null) // Will be loaded from database if available
+                            .role(roles.stream().findFirst().map(r -> "ROLE_" + r).orElse("ROLE_USER"))
+                            .build();
 
             log.info("Login successful for user: {}", userDto.getEmail());
             return ResponseEntity.ok(response);
@@ -210,17 +221,18 @@ public class OAuth2Controller {
 
     /**
      * Logout from Keycloak
-     * 
+     *
      * @param refreshToken Refresh token to revoke
      * @return Success response
      */
+    @LogActivity("Logout")
     @PostMapping("/logout")
     @CircuitBreaker(name = "keycloak-auth", fallbackMethod = "logoutFallback")
     @Retry(name = "keycloak-auth")
     public ResponseEntity<?> logout(@RequestBody Map<String, String> body) {
         try {
             String refreshToken = body.get("refreshToken");
-            
+
             if (refreshToken == null || refreshToken.isEmpty()) {
                 log.warn("Logout called without refresh token");
                 return ResponseEntity.ok(Map.of("message", "Logged out successfully"));
@@ -231,19 +243,25 @@ public class OAuth2Controller {
             String tokenUrl = webConstants.getKeycloakTokenUrl();
             String revokeUrl = tokenUrl.replace("/token", "/revoke");
 
-            Map<String, String> revokeBody = Map.of(
-                    "client_id", webConstants.getKeycloakClientId(),
-                    "client_secret", webConstants.getKeycloakClientSecret(),
-                    "token", refreshToken,
-                    "token_type_hint", "refresh_token"
-            );
+            Map<String, String> revokeBody =
+                    Map.of(
+                            "client_id",
+                            webConstants.getKeycloakClientId(),
+                            "client_secret",
+                            webConstants.getKeycloakClientSecret(),
+                            "token",
+                            refreshToken,
+                            "token_type_hint",
+                            "refresh_token");
 
-            ResponseEntity<Void> response = restClient.post()
-                    .uri(revokeUrl)
-                    .header("Content-Type", "application/x-www-form-urlencoded")
-                    .body(revokeBody)
-                    .retrieve()
-                    .toBodilessEntity();
+            ResponseEntity<Void> response =
+                    restClient
+                            .post()
+                            .uri(revokeUrl)
+                            .header("Content-Type", "application/x-www-form-urlencoded")
+                            .body(revokeBody)
+                            .retrieve()
+                            .toBodilessEntity();
 
             if (response.getStatusCode().is2xxSuccessful()) {
                 log.info("Token revoked successfully");
@@ -261,22 +279,26 @@ public class OAuth2Controller {
     }
 
     /**
-     * Get OAuth2 authorization URL
-     * Frontend redirects to this URL to start the OAuth2 flow
-     * 
+     * Get OAuth2 authorization URL Frontend redirects to this URL to start the OAuth2 flow
+     *
      * @return OAuth2 authorization URL
      */
+    @LogActivity("Get Auth Url")
     @GetMapping("/auth-url")
     public ResponseEntity<?> getAuthUrl() {
         try {
-            String authorizationUrl = webConstants.getKeycloakServerUrl() 
-                    + "/realms/" + webConstants.getKeycloakRealm()
-                    + "/protocol/openid-connect/auth"
-                    + "?client_id=" + webConstants.getKeycloakClientId()
-                    + "&response_type=code"
-                    + "&scope=openid%20profile%20email"
-                    + "&redirect_uri=http://localhost:3000/auth/callback"
-                    + "&state=" + System.currentTimeMillis(); // Simple state for CSRF protection
+            String authorizationUrl =
+                    webConstants.getKeycloakServerUrl()
+                            + "/realms/"
+                            + webConstants.getKeycloakRealm()
+                            + "/protocol/openid-connect/auth"
+                            + "?client_id="
+                            + webConstants.getKeycloakClientId()
+                            + "&response_type=code"
+                            + "&scope=openid%20profile%20email"
+                            + "&redirect_uri=http://localhost:3000/auth/callback"
+                            + "&state="
+                            + System.currentTimeMillis(); // Simple state for CSRF protection
 
             return ResponseEntity.ok(Map.of("authUrl", authorizationUrl));
 
@@ -289,17 +311,18 @@ public class OAuth2Controller {
 
     /**
      * Refresh access token using refresh token
-     * 
+     *
      * @param body Request body with refreshToken
      * @return New tokens
      */
+    @LogActivity("Refresh Token")
     @PostMapping("/refresh")
     @CircuitBreaker(name = "keycloak-auth", fallbackMethod = "refreshTokenFallback")
     @Retry(name = "keycloak-auth")
     public ResponseEntity<?> refreshToken(@RequestBody Map<String, String> body) {
         try {
             String refreshToken = body.get("refreshToken");
-            
+
             if (refreshToken == null || refreshToken.isEmpty()) {
                 log.warn("Token refresh called without refresh token");
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -309,20 +332,26 @@ public class OAuth2Controller {
             log.debug("Refreshing access token");
 
             String tokenUrl = webConstants.getKeycloakTokenUrl();
-            
-            Map<String, String> refreshBody = Map.of(
-                    "grant_type", "refresh_token",
-                    "refresh_token", refreshToken,
-                    "client_id", webConstants.getKeycloakClientId(),
-                    "client_secret", webConstants.getKeycloakClientSecret()
-            );
 
-            ResponseEntity<Map> response = restClient.post()
-                    .uri(tokenUrl)
-                    .header("Content-Type", "application/x-www-form-urlencoded")
-                    .body(refreshBody)
-                    .retrieve()
-                    .toEntity(Map.class);
+            Map<String, String> refreshBody =
+                    Map.of(
+                            "grant_type",
+                            "refresh_token",
+                            "refresh_token",
+                            refreshToken,
+                            "client_id",
+                            webConstants.getKeycloakClientId(),
+                            "client_secret",
+                            webConstants.getKeycloakClientSecret());
+
+            ResponseEntity<Map> response =
+                    restClient
+                            .post()
+                            .uri(tokenUrl)
+                            .header("Content-Type", "application/x-www-form-urlencoded")
+                            .body(refreshBody)
+                            .retrieve()
+                            .toEntity(Map.class);
 
             if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                 Map<String, Object> tokens = response.getBody();
@@ -330,12 +359,12 @@ public class OAuth2Controller {
                 Long expiresIn = ((Number) tokens.getOrDefault("expires_in", 300L)).longValue();
 
                 log.info("Token refreshed successfully");
-                return ResponseEntity.ok(Map.of(
-                        "accessToken", newAccessToken,
-                        "refreshToken", refreshToken,
-                        "tokenType", "Bearer",
-                        "expiresIn", expiresIn
-                ));
+                return ResponseEntity.ok(
+                        Map.of(
+                                "accessToken", newAccessToken,
+                                "refreshToken", refreshToken,
+                                "tokenType", "Bearer",
+                                "expiresIn", expiresIn));
             }
 
             log.error("Token refresh failed");
@@ -387,4 +416,3 @@ public class OAuth2Controller {
                 .body(Map.of("error", "Token refresh service temporarily unavailable"));
     }
 }
-

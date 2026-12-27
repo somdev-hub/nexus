@@ -8,9 +8,12 @@ import lombok.NoArgsConstructor;
 import java.util.Set;
 
 @Entity
-@Table(name = "t_permissions", schema = "iam", uniqueConstraints = {
-        @UniqueConstraint(columnNames = {"role_id", "resource_id", "department_id"})
-})
+@Table(
+        name = "t_permissions",
+        schema = "iam",
+        uniqueConstraints = {
+                @UniqueConstraint(columnNames = {"role_id", "resource_id", "department_id"})
+        })
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

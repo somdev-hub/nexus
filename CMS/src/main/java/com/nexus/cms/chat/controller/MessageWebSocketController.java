@@ -1,17 +1,7 @@
 package com.nexus.cms.chat.controller;
 
-import com.nexus.cms.chat.entities.ChatMessage;
-import com.nexus.cms.chat.entities.ChatMessageIndividualStatus;
-import com.nexus.cms.chat.model.ChatMessageRequestDto;
-import com.nexus.cms.chat.model.MessageSentEventDto;
-import com.nexus.cms.chat.model.StatusUpdateEventDto;
-import com.nexus.cms.chat.model.TypingEventDto;
-import com.nexus.cms.chat.service.interfaces.ChatMessageProducerService;
-import com.nexus.cms.chat.service.interfaces.MessageService;
-import com.nexus.cms.chat.service.interfaces.NewChatService;
-import com.nexus.cms.chat.service.interfaces.PresenceService;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import java.security.Principal;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
@@ -20,7 +10,22 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Controller;
 import org.springframework.util.ObjectUtils;
 
-import java.security.Principal;
+import com.nexus.cms.chat.entities.ChatMessageIndividualStatus;
+import com.nexus.cms.chat.model.ChatMessageRequestDto;
+import com.nexus.cms.chat.model.ConversationMessagesDto;
+import com.nexus.cms.chat.model.MessageSentEventDto;
+import com.nexus.cms.chat.model.StatusUpdateEventDto;
+import com.nexus.cms.chat.model.TypingEventDto;
+import com.nexus.cms.chat.security.ChatIdentity;
+import com.nexus.cms.chat.security.ChatIdentityService;
+import com.nexus.cms.chat.service.interfaces.ChatMessageProducerService;
+import com.nexus.cms.chat.service.interfaces.MessageService;
+import com.nexus.cms.chat.service.interfaces.NewChatService;
+import com.nexus.cms.chat.service.interfaces.PresenceService;
+import com.nexus.cms.util.StompPrincipalNames;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Controller
 @RequiredArgsConstructor
@@ -32,6 +37,7 @@ public class MessageWebSocketController {
     private final NewChatService newChatService;
     private final ChatMessageProducerService chatMessageProducerService;
     private final PresenceService presenceService;
+    private final ChatIdentityService chatIdentityService;
 
     @MessageMapping("/cms/chat/ws/message/{conversationId}")
     public void sendMessage(
@@ -39,9 +45,8 @@ public class MessageWebSocketController {
             @Payload ChatMessageRequestDto message,
             Principal principal) {
         try {
-            // Extract userId from principal name (format: "userId:orgId")
-            String principalName = principal.getName();
-            Long senderUserId = Long.parseLong(principalName.split(":")[0]);
+            ChatIdentity identity = chatIdentityService.requireFromPrincipal(principal);
+            Long senderUserId = identity.userId();
 
             // Never trust client-sent sender/conversation values for WebSocket SEND.
             if (!ObjectUtils.isEmpty(message)) {
@@ -52,18 +57,19 @@ public class MessageWebSocketController {
             log.info("[CHAT WS] Incoming message SEND - conversationId={}, senderUserId={}",
                     conversationId, senderUserId);
 
-            ResponseEntity<ChatMessage> responseEntity = messageService.sendMessage(message, null, senderUserId);
+            ResponseEntity<ConversationMessagesDto> responseEntity = messageService.sendMessage(
+                    message, null, identity, identity.orgId());
 
             if (responseEntity.getStatusCode().is2xxSuccessful()) {
-                ChatMessage body = responseEntity.getBody();
+                ConversationMessagesDto body = responseEntity.getBody();
                 if (!ObjectUtils.isEmpty(body) && !ObjectUtils.isEmpty(body.getChatMessageId())) {
                     chatMessageProducerService.publishMessageSent(MessageSentEventDto.builder()
                             .messageId(body.getChatMessageId())
-                            .conversationId(body.getChatConversation().getChatConversationId())
+                            .conversationId(body.getChatConversationId())
                             .participantId(body.getChatConversationParticipant().getParticipantId()).message(body)
                             .build());
                     log.info("[CHAT WS] Message persisted and published - conversationId={}, messageId={}",
-                            body.getChatConversation().getChatConversationId(), body.getChatMessageId());
+                            body.getChatConversationId(), body.getChatMessageId());
                 } else {
                     log.warn("[CHAT WS] Message persisted but response body/messageId is empty - conversationId={}",
                             conversationId);
@@ -85,8 +91,10 @@ public class MessageWebSocketController {
             @DestinationVariable Long conversationId,
             Principal principal) {
         // Extract userId from principal name (format: "userId:orgId")
-        String principalName = principal.getName();
-        long userId = Long.parseLong(principalName.contains(":") ? principalName.split(":")[0] : principalName);
+        Long userId = StompPrincipalNames.userIdOf(principal.getName());
+        if (userId == null) {
+            return;
+        }
         // broadcast typing indicator to all subscribers of the conversation topic
         // except the sender
         messagingTemplate.convertAndSend("/topic/conversations/" + conversationId + "/typing",
@@ -97,8 +105,10 @@ public class MessageWebSocketController {
     @MessageMapping("/cms/chat/ws/ack/{messageId}")
     public void acknowledge(@DestinationVariable Long messageId, Principal principal) {
         // Extract userId from principal name (format: "userId:orgId")
-        String principalName = principal.getName();
-        long userId = Long.parseLong(principalName.contains(":") ? principalName.split(":")[0] : principalName);
+        Long userId = StompPrincipalNames.userIdOf(principal.getName());
+        if (userId == null) {
+            return;
+        }
         ResponseEntity<ChatMessageIndividualStatus> response = newChatService.markReceived(messageId, userId);
         if (!response.getStatusCode().is2xxSuccessful() || ObjectUtils.isEmpty(response.getBody())) {
             messagingTemplate.convertAndSendToUser(principal.getName(), "/queue/errors",
@@ -108,14 +118,16 @@ public class MessageWebSocketController {
         messagingTemplate.convertAndSend(
                 "/topic/conversations/"
                         + response.getBody().getParticipant().getChatConversation().getChatConversationId(),
-                new StatusUpdateEventDto(messageId, response.getBody().getChatMessage().getChatMessageStatus()));
+                new StatusUpdateEventDto(messageId, response.getBody().getChatMessage().getChatMessageStatus(), userId));
     }
 
     @MessageMapping("/heartbeat")
     public void heartbeat(Principal principal) {
         // Extract userId from principal name (format: "userId:orgId")
-        String principalName = principal.getName();
-        Long userId = Long.parseLong(principalName.contains(":") ? principalName.split(":")[0] : principalName);
+        Long userId = StompPrincipalNames.userIdOf(principal.getName());
+        if (userId == null) {
+            return;
+        }
         presenceService.heartbeat(userId); // ← refresh TTL
     }
 

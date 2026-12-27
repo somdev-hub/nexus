@@ -1,10 +1,10 @@
 package com.nexus.iam.dto;
 
-import java.sql.Timestamp;
-
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import java.sql.Timestamp;
 
 @Data
 @AllArgsConstructor
@@ -26,7 +26,12 @@ public class ErrorResponseDto {
         this.description = description;
     }
 
-    public ErrorResponseDto(String exceptionType, int statusCode, Timestamp timestamp, String message, String description) {
+    public ErrorResponseDto(
+            String exceptionType,
+            int statusCode,
+            Timestamp timestamp,
+            String message,
+            String description) {
         this.exceptionType = exceptionType;
         this.message = message;
         this.statusCode = statusCode;

@@ -4,9 +4,9 @@ import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import com.nexus.iam.entities.enums.TeamRole;
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
 import lombok.ToString;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -20,7 +20,7 @@ import java.util.List;
 @Table(name = "t_team_members", schema = "iam")
 @NoArgsConstructor
 @AllArgsConstructor
-@ToString(exclude = { "team", "user", "manager", "subordinates" })
+@ToString(exclude = {"team", "user", "manager", "subordinates"})
 public class TeamMember {
 
     @Id

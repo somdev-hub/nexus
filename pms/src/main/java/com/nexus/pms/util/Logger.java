@@ -66,17 +66,38 @@ public class Logger {
             return null;
         }
 
-        // If already a string, return as-is (already serialized)
-        if (obj instanceof String) {
-            return (String) obj;
+        // If already a string, validate it is JSON before returning as-is.
+        // The request/response columns are jsonb, so a non-JSON string (e.g. a
+        // PageImpl toString() like "Page ...") would fail the insert with
+        // "invalid input syntax for type json".
+        if (obj instanceof String text) {
+            String trimmed = text.trim();
+            if (trimmed.isEmpty()) {
+                return null;
+            }
+            try {
+                objectMapper.readTree(trimmed);
+                return trimmed; // already valid JSON
+            } catch (Exception notJson) {
+                // Wrap non-JSON strings as a JSON string so the jsonb insert succeeds
+                try {
+                    return objectMapper.writeValueAsString(text);
+                } catch (JsonProcessingException e) {
+                    return "\"[unserializable string]\"";
+                }
+            }
         }
 
         // Otherwise, serialize to JSON
         try {
             return objectMapper.writeValueAsString(obj);
-        } catch (JsonProcessingException _) {
-            // Fallback to toString if JSON serialization fails
-            return obj.toString();
+        } catch (JsonProcessingException ex) {
+            // Never fall back to toString() for a jsonb column - it is not valid JSON.
+            try {
+                return objectMapper.writeValueAsString("[unserializable payload omitted]");
+            } catch (JsonProcessingException e) {
+                return "[]";
+            }
         }
     }
 }

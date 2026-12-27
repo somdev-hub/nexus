@@ -1,5 +1,14 @@
 package com.nexus.iam.entities;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.nexus.iam.utils.CommonConstants;
+import jakarta.persistence.*;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+
 import java.sql.Date;
 import java.sql.Timestamp;
 import java.util.Collection;
@@ -7,22 +16,19 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import com.nexus.iam.utils.CommonConstants;
-import jakarta.persistence.*;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.UserDetails;
-
-import com.fasterxml.jackson.annotation.JsonBackReference;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 @Data
 @Entity
 @Table(name = "t_users", schema = "iam")
 @NoArgsConstructor
-@lombok.ToString(exclude = { "headedDepartments", "memberOfDepartments", "organization", "roles", "teamMemberships",
-        "ledTeams" })
+@lombok.ToString(
+        exclude = {
+                "headedDepartments",
+                "memberOfDepartments",
+                "organization",
+                "roles",
+                "teamMemberships",
+                "ledTeams"
+        })
 public class User implements UserDetails {
 
     @Id
@@ -69,7 +75,11 @@ public class User implements UserDetails {
     private Boolean credentialsNonExpired = true;
 
     @ManyToMany(fetch = FetchType.EAGER)
-    @JoinTable(name = "t_user_roles", schema = "iam", joinColumns = @JoinColumn(name = "user_id"), inverseJoinColumns = @JoinColumn(name = "role_id"))
+    @JoinTable(
+            name = "t_user_roles",
+            schema = "iam",
+            joinColumns = @JoinColumn(name = "user_id"),
+            inverseJoinColumns = @JoinColumn(name = "role_id"))
     private Set<Role> roles = new HashSet<>();
 
     @ManyToOne(fetch = FetchType.EAGER)
@@ -77,8 +87,10 @@ public class User implements UserDetails {
     @JsonBackReference(value = "organization-users")
     private Organization organization;
 
-    @OneToMany(mappedBy = "departmentHead", fetch = FetchType.LAZY, cascade = { CascadeType.DETACH,
-            CascadeType.REFRESH })
+    @OneToMany(
+            mappedBy = "departmentHead",
+            fetch = FetchType.LAZY,
+            cascade = {CascadeType.DETACH, CascadeType.REFRESH})
     @JsonBackReference(value = "department-head")
     private List<Department> headedDepartments = new java.util.ArrayList<>();
 
@@ -86,11 +98,17 @@ public class User implements UserDetails {
     @JsonBackReference(value = "department-members")
     private List<Department> memberOfDepartments = new java.util.ArrayList<>();
 
-    @OneToMany(mappedBy = "user", fetch = FetchType.LAZY, cascade = { CascadeType.DETACH, CascadeType.REFRESH })
+    @OneToMany(
+            mappedBy = "user",
+            fetch = FetchType.LAZY,
+            cascade = {CascadeType.DETACH, CascadeType.REFRESH})
     @JsonBackReference(value = "user-team-memberships")
     private List<TeamMember> teamMemberships = new java.util.ArrayList<>();
 
-    @OneToMany(mappedBy = "teamLead", fetch = FetchType.LAZY, cascade = { CascadeType.DETACH, CascadeType.REFRESH })
+    @OneToMany(
+            mappedBy = "teamLead",
+            fetch = FetchType.LAZY,
+            cascade = {CascadeType.DETACH, CascadeType.REFRESH})
     @JsonBackReference(value = "user-led-teams")
     private List<Team> ledTeams = new java.util.ArrayList<>();
 

@@ -1,6 +1,7 @@
 package com.nexus.cms.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nexus.cms.config.HttpClients;
 import com.nexus.cms.exception.ResourceNotFoundException;
 import com.nexus.cms.exception.ServiceLevelException;
 import com.nexus.cms.model.entities.EventTemplate;
@@ -22,8 +23,6 @@ import org.springframework.messaging.MessagingException;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.ObjectUtils;
-import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestTemplate;
 import org.thymeleaf.ITemplateEngine;
 import org.thymeleaf.context.Context;
 
@@ -42,7 +41,7 @@ public class EmailCommunicationService {
     private final LoggerService loggerService;
     private final KafkaBacklogService kafkaBacklogService;
     private final EventTemplateRepo eventTemplateRepo;
-    private final RestTemplate restTemplate;
+    private final HttpClients httpClients;
 
     public void handleEmailCommunication(String message) {
         JSONObject kafkaContent = null;
@@ -97,7 +96,7 @@ public class EmailCommunicationService {
                 kafkaBacklogService.logReceived(null, uuid, emailCommunicationDto.getOrgId(), templateName);
                 String templateHtmlUrl = eventTemplate.getTemplateHtmlUrl();
                 // fetch the html content
-                String templateHtmlEncrypted = restTemplate.getForObject(templateHtmlUrl, String.class);
+                String templateHtmlEncrypted = httpClients.create().get().uri(templateHtmlUrl).retrieve().body(String.class);
                 if (ObjectUtils.isEmpty(templateHtmlEncrypted)) {
                     throw new ServiceLevelException("EventOnboardingService", "Failed to fetch template HTML content from URL: " + templateHtmlUrl, "triggerMail", "TemplateFetchException", "DMS did not return template content");
                 }
@@ -109,7 +108,13 @@ public class EmailCommunicationService {
                         templateHtml = NexusEncryption.decrypt(templateHtmlEncrypted);
                     }
                 } catch (Exception e) {
-                    throw new ServiceLevelException("EventOnboardingService", "Failed to decrypt template HTML content from URL: " + templateHtmlUrl, "triggerMail", "TemplateDecryptionException", e.getMessage());
+                    throw new ServiceLevelException("EmailCommunicationService",
+                            "Failed to decrypt template HTML content from URL: " + templateHtmlUrl
+                                    + ". Reason: " + e.getMessage(), "handleEmailCommunication",
+                            "TemplateDecryptionException",
+                            "Decryption failed. The template content is not valid encrypted data or the encryption key is incorrect. "
+                                    + "Please ensure the template stored in DMS is encrypted with NexusEncryption.encrypt(), "
+                                    + "or upload it as plain HTML starting with <!DOCTYPE html>.");
                 }
                 String subject = eventTemplate.getEventSubject();
                 // placeholders are present in this fashion: ${key}
@@ -353,8 +358,8 @@ public class EmailCommunicationService {
      */
     private byte[] downloadFile(String fileUrl) {
         try {
-            RestClient restClient = RestClient.create();
-            byte[] fileData = restClient.get().uri(fileUrl).retrieve().toEntity(byte[].class).getBody();
+            byte[] fileData = httpClients.createBinary().get().uri(fileUrl).retrieve()
+                    .toEntity(byte[].class).getBody();
             return fileData != null ? fileData : new byte[0];
         } catch (Exception e) {
             log.error("Error downloading file from URL: {}", fileUrl, e);

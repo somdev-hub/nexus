@@ -1,89 +1,121 @@
 package com.nexus.core.controller;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
+import com.nexus.core.annotation.LogActivity;
 import com.nexus.core.exception.InvalidCredentialsException;
 import com.nexus.core.payload.ProductDto;
-import com.nexus.core.service.ProductService;
+import com.nexus.core.service.interfaces.ProductService;
 import com.nexus.core.utils.CommonUtils;
-import com.nexus.core.utils.Logger;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/products")
+@RequestMapping("/core/products")
+@RequiredArgsConstructor
 public class ProductController {
 
-    @Autowired
-    private ProductService productService;
-
-    @Autowired
-    private CommonUtils commonUtils;
-
-    @Autowired
-    private Logger logger;
+    private final ProductService productService;
+    private final CommonUtils commonUtils;
 
     @PostMapping("/add")
-    public ResponseEntity<?> addProduct(@RequestBody ProductDto product, @RequestHeader("Authorization") String token) {
+    @LogActivity("Add Product")
+    public ResponseEntity<?> addProduct(@Valid @RequestBody ProductDto product,
+                                        @RequestHeader("Authorization") String token) {
         if (!commonUtils.validateToken(token)) {
             throw new InvalidCredentialsException();
         }
-        ResponseEntity<?> response = null;
-        try {
-            response = productService.addProduct(product);
-        } catch (Exception e) {
-            response = ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
-        } finally {
-            logger.log("/products/add", HttpMethod.POST,
-                    response != null ? response.getStatusCode() : HttpStatus.INTERNAL_SERVER_ERROR, product,
-                    response != null ? response.getBody() : null, product.getOrg());
+
+        // Get organization ID from request context (set by OrganizationContextFilter)
+        Long orgId = getOrganizationIdFromContext();
+        if (orgId == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Organization context not found");
         }
-        return response;
+
+        // Set organization ID on the product DTO
+        product.setOrg(orgId);
+
+        return productService.addProduct(product);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<?> getProduct(@RequestParam Long id, @RequestHeader("Authorization") String token) {
+    @LogActivity("Get Product")
+    public ResponseEntity<?> getProduct(@PathVariable Long id, @RequestHeader("Authorization") String token) {
         if (!commonUtils.validateToken(token)) {
             throw new InvalidCredentialsException();
         }
-        ResponseEntity<?> response = null;
-        try {
-            response = productService.getProductById(id);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
-        } finally {
-            logger.log("/products/{id}", HttpMethod.GET,
-                    response != null ? response.getStatusCode() : HttpStatus.INTERNAL_SERVER_ERROR, id,
-                    response != null ? response.getBody() : null, null);
+
+        // Get organization ID from request context
+        Long orgId = getOrganizationIdFromContext();
+        if (orgId == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Organization context not found");
         }
 
-        return response;
+        return productService.getProductByIdAndOrg(id, orgId);
     }
 
-    @GetMapping("/all/{orgId}")
-    public ResponseEntity<?> getAllProducts(@RequestParam Long orgId, @RequestHeader("Authorization") String token) {
+    @GetMapping("/all")
+    @LogActivity("Get All Products")
+    public ResponseEntity<?> getAllProducts(@RequestHeader("Authorization") String token,
+                                            @PageableDefault(size = 20) Pageable pageable) {
         if (!commonUtils.validateToken(token)) {
             throw new InvalidCredentialsException();
         }
-        ResponseEntity<?> response = null;
-        try {
-            response = productService.getAllProductsByOrgId(orgId);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
-        } finally {
-            logger.log("/products/all/{orgId}", HttpMethod.GET,
-                    response != null ? response.getStatusCode() : HttpStatus.INTERNAL_SERVER_ERROR, orgId,
-                    response != null ? response.getBody() : null, orgId);
+
+        // Get organization ID from request context
+        Long orgId = getOrganizationIdFromContext();
+        if (orgId == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Organization context not found");
         }
-        return response;
+
+        return productService.getAllProductsByOrgId(orgId, pageable);
+    }
+
+    /**
+     * Extract organization ID from request attributes set by
+     * OrganizationContextFilter.
+     * This uses the request context holder pattern.
+     */
+    private Long getOrganizationIdFromContext() {
+        return com.nexus.core.security.OrganizationContextHolder.getCurrentOrganizationId();
+    }
+
+    @PutMapping("/{id}")
+    @LogActivity("Update Product")
+    public ResponseEntity<?> updateProduct(@PathVariable Long id,
+                                           @RequestBody ProductDto product,
+                                           @RequestHeader("Authorization") String token) {
+        if (!commonUtils.validateToken(token)) {
+            throw new InvalidCredentialsException();
+        }
+
+        Long orgId = getOrganizationIdFromContext();
+        if (orgId == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Organization context not found");
+        }
+
+        product.setOrg(orgId);
+
+        return productService.updateProductByIdAndOrg(id, orgId, product);
+    }
+
+    @DeleteMapping("/{id}")
+    @LogActivity("Delete Product")
+    public ResponseEntity<?> deleteProduct(@PathVariable Long id,
+                                           @RequestHeader("Authorization") String token) {
+        if (!commonUtils.validateToken(token)) {
+            throw new InvalidCredentialsException();
+        }
+
+        Long orgId = getOrganizationIdFromContext();
+        if (orgId == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Organization context not found");
+        }
+
+        return productService.deleteProductByIdAndOrg(id, orgId);
     }
 
 }

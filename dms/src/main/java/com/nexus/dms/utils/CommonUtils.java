@@ -1,6 +1,7 @@
 package com.nexus.dms.utils;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.nexus.dms.config.HttpClients;
 import com.nexus.dms.dto.TokenPayloadDto;
 import com.nexus.dms.exception.FileExceptionType;
 import com.nexus.dms.exception.FileValidationException;
@@ -13,7 +14,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.util.ObjectUtils;
-import org.springframework.web.client.RestClient;
 import org.springframework.web.multipart.MultipartFile;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -30,11 +30,13 @@ import java.util.Map;
 public class CommonUtils {
 
     private final WebConstants webConstants;
+    private final HttpClients httpClients;
 
     private String token;
 
-    public CommonUtils(WebConstants webConstants) {
+    public CommonUtils(WebConstants webConstants, HttpClients httpClients) {
         this.webConstants = webConstants;
+        this.httpClients = httpClients;
     }
 
     public String generateChecksum(byte[] fileData) throws NoSuchAlgorithmException {
@@ -141,8 +143,7 @@ public class CommonUtils {
         String authUrl = webConstants.getVerifyTokenUrl();
         try {
             Map<String, String> body = Map.of("token", token.substring(7));
-            RestClient restClient = RestClient.create();
-            ResponseEntity<Map<String, String>> response = restClient.post().uri(authUrl)
+            ResponseEntity<Map<String, String>> response = httpClients.create().post().uri(authUrl)
                     .body(body)
                     .retrieve()
                     .toEntity(new ParameterizedTypeReference<Map<String, String>>() {
@@ -178,8 +179,7 @@ public class CommonUtils {
         body.put("email", webConstants.getGenericUserId());
         body.put("password", webConstants.getGenericPassword());
         try {
-            RestClient restClient = RestClient.create();
-            ResponseEntity<Map<String, String>> response = restClient.post().uri(authUrl)
+            ResponseEntity<Map<String, String>> response = httpClients.create().post().uri(authUrl)
                     .body(body)
                     .retrieve()
                     .toEntity(new ParameterizedTypeReference<>() {
@@ -202,8 +202,7 @@ public class CommonUtils {
         String authUrl = webConstants.getDecryptTokenUrl();
         Map<String, String> body = Map.of("token", token.substring(7));
         try {
-            RestClient restClient = RestClient.create();
-            ResponseEntity<TokenPayloadDto> response = restClient.post().uri(authUrl)
+            ResponseEntity<TokenPayloadDto> response = httpClients.create().post().uri(authUrl)
                     .body(body)
                     .retrieve()
                     .toEntity(TokenPayloadDto.class);

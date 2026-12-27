@@ -2,300 +2,105 @@ package com.nexus.iam.utils;
 
 import lombok.Data;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.PropertySource;
 import org.springframework.stereotype.Component;
 
 @Data
 @Component
+@PropertySource("classpath:application-urls.properties")
 public class WebConstants {
 
-	// ...existing DMS and HR properties...
-	@Value("${dms.service.url}")
-	private String dmsServiceUrl;
+    // ============================================
+    // SERVICE BASE URLS
+    // ============================================
+    @Value("${dms.service.url}")
+    private String dmsService;
 
-	@Value("${individual.dms.url}")
-	private String individualFileUploadUrl;
+    @Value("${hr.service.url}")
+    private String hrService;
 
-	@Value("${org.dms.url}")
-	private String orgFileUploadUrl;
+    @Value("${cms.service.url}")
+    private String cmsService;
 
-	@Value("${common.dms.url}")
-	private String commonDmsUrl;
+    @Value("${core.service.url}")
+    private String coreService;
 
-	@Value("${generic.user.id}")
-	private String genericUserId;
+    @Value("${pms.service.url}")
+    private String pmsService;
 
-	@Value("${generic.password}")
-	private String genericPassword;
+    @Value("${nexus-buddy.service.url}")
+    private String nexusBuddyService;
 
-	@Value("${hr.init.url}")
-	private String hrInitUrl;
+    // Foundation/root URLs referenced directly by services
+    @Value("${core.catalog.browse.url}")
+    private String coreCatalogBrowse;
 
-	@Value("${hr.employee.paycheck.url}")
-	private String employeePaycheckUrl;
+    @Value("${hr.get-payroll-employees.url}")
+    private String hrGetPayrollEmployees;
 
-	@Value("${hr.employee.paycheck.get.url}")
-	private String employeePaycheckGetUrl;
+    @Value("${generic.user.id}")
+    private String genericUserId;
 
-	@Value("${hr.employee.onnoticeperiod}")
-	private String employeeOnNoticePeriodUrl;
+    @Value("${generic.password}")
+    private String genericPassword;
 
-	@Value("${hr.employee.directory.url}")
-	private String employeeDirectoryUrl;
+    @Value("${keycloak.server-url:http://localhost:9090}")
+    private String keycloakServerUrl;
 
-	@Value("${hr.employee.details.url}")
-	private String employeeDetailsUrl;
+    @Value("${keycloak.realm:nexus}")
+    private String keycloakRealm;
 
-	// ============================================
-	// KEYCLOAK CONFIGURATION PROPERTIES
-	// ============================================
+    @Value("${keycloak.client-id:iam-client}")
+    private String keycloakClientId;
 
-	@Value("${keycloak.server-url:http://localhost:9090}")
-	private String keycloakServerUrl;
+    @Value("${keycloak.client-secret:}")
+    private String keycloakClientSecret;
 
-	@Value("${keycloak.realm:nexus}")
-	private String keycloakRealm;
+    @Value("${keycloak.admin-client-id:admin-cli}")
+    private String keycloakAdminClientId;
 
-	@Value("${keycloak.client-id:iam-client}")
-	private String keycloakClientId;
+    @Value("${keycloak.admin-client-secret:}")
+    private String keycloakAdminClientSecret;
 
-	@Value("${keycloak.client-secret:}")
-	private String keycloakClientSecret;
+    @Value("${keycloak.admin-grant-type:client_credentials}")
+    private String keycloakAdminGrantType;
 
-	@Value("${keycloak.admin-client-id:admin-cli}")
-	private String keycloakAdminClientId;
+    @Value("${keycloak.role-client-id:iam-client}")
+    private String keycloakRoleClientId;
 
-	@Value("${keycloak.admin-client-secret:}")
-	private String keycloakAdminClientSecret;
+    @Value("${keycloak.oauth2.client-id:iam-client}")
+    private String keycloakOAuth2ClientId;
 
-	@Value("${keycloak.admin-grant-type:client_credentials}")
-	private String keycloakAdminGrantType;
+    @Value("${keycloak.oauth2.client-secret:}")
+    private String keycloakOAuth2ClientSecret;
 
-	@Value("${keycloak.role-client-id:iam-client}")
-	private String keycloakRoleClientId;
+    @Value("${keycloak.oauth2.redirect-uri:http://localhost:3000/auth/callback}")
+    private String keycloakOAuth2RedirectUri;
 
-	// OAuth2/OIDC Properties (Phase 2)
-	@Value("${keycloak.oauth2.client-id:iam-client}")
-	private String keycloakOAuth2ClientId;
+    @Value("${keycloak.oauth2.enabled:true}")
+    private boolean keycloakOAuth2Enabled;
 
-	@Value("${keycloak.oauth2.client-secret:}")
-	private String keycloakOAuth2ClientSecret;
+    public String getKeycloakAdminUrl() {
+        return keycloakServerUrl + "/admin/realms/" + keycloakRealm;
+    }
 
-	@Value("${keycloak.oauth2.redirect-uri:http://localhost:3000/auth/callback}")
-	private String keycloakOAuth2RedirectUri;
+    public String getKeycloakTokenUrl() {
+        return keycloakServerUrl + "/realms/" + keycloakRealm + "/protocol/openid-connect/token";
+    }
 
-	@Value("${keycloak.oauth2.enabled:true}")
-	private boolean keycloakOAuth2Enabled;
+    public String getKeycloakJwksUrl() {
+        return keycloakServerUrl + "/realms/" + keycloakRealm + "/protocol/openid-connect/certs";
+    }
 
-	@Value("${hr.employee.attendance.url}")
-	private String employeeAttendanceUrl;
+    public String getKeycloakUserInfoUrl() {
+        return keycloakServerUrl + "/realms/" + keycloakRealm + "/protocol/openid-connect/userinfo";
+    }
 
-	@Value("${hr.employee.attendance.toggle.url}")
-	private String toggleAttendanceUrl;
+    public String getKeycloakAuthorizationUrl() {
+        return keycloakServerUrl + "/realms/" + keycloakRealm + "/protocol/openid-connect/auth";
+    }
 
-	@Value("${hr.initiate.payroll.url}")
-	private String initiatePayrollUrl;
-	@Value("${payroll.employees.url}")
-	private String payrollEmployeesUrl;
-
-	@Value("${hr.employee.this.month.attendance.url}")
-	private String employeeThisMonthAttendanceUrl;
-
-	@Value("${hr.processed.payrolls.url}")
-	private String processedPayrollsUrl;
-
-	@Value("${payroll.graphs.url}")
-	private String payrollGraphsUrl;
-
-	@Value("${payroll.insights.url}")
-	private String payrollInsightsUrl;
-
-	@Value("${create.hr.request.url}")
-	private String createHrRequestUrl;
-
-	@Value("${many.hr.request.url}")
-	private String manyHrRequestsUrl;
-
-	@Value("${take.action.on.hr.request.url}")
-	private String takeActionOnHrRequestUrl;
-
-	@Value("${hr.request.insights.url}")
-	private String hrRequestInsightsUrl;
-
-	@Value("${hr.closed.requests.url}")
-	private String closedHrRequestsUrl;
-
-	@Value("${employee.avg.strength.url}")
-	private String employeeAveStrengthUrl;
-
-	@Value("${leave.type.distribution.url}")
-	private String leaveTypeDistributionUrl;
-
-	@Value("${employee.checkin.checkout.url}")
-	private String employeeCheckInCheckOutUrl;
-
-	@Value("${employee.break.start.end.url}")
-	private String employeeBreakStartEndUrl;
-
-	@Value("${payroll.yearly.url}")
-	private String payrollYearlyUrl;
-
-	@Value("${payroll.role.wise.url}")
-	private String payrollRoleWiseUrl;
-
-	@Value("${overtime.anomaly.url}}")
-	private String overtimeAnomalyUrl;
-
-	@Value("${leaves.role.wise.url}")
-	private String leavesRoleWiseUrl;
-
-	@Value("${leaves.department.wise.url}")
-	private String leavesDepartmentWiseUrl;
-
-	@Value("${time.management.quick.update.url}")
-	private String timeManagementQuickUpdateUrl;
-
-	@Value("${hero.analytics.url}")
-	private String heroAnalyticsUrl;
-
-	// Weekly analytics URLs (last 7 days)
-	@Value("${weekly.employee.strength.url}")
-	private String weeklyEmployeeStrengthUrl;
-
-	@Value("${weekly.working.hours.url}")
-	private String weeklyWorkingHoursUrl;
-
-	@Value("${weekly.checkin.checkout.url}")
-	private String weeklyCheckInCheckOutUrl;
-
-	@Value("${today.applied.hr.requests.url}")
-	private String todayAppliedHrRequestsUrl;
-
-	@Value("${hr.recuitment.url}")
-	private String hrRecruitmentUrl;
-
-	@Value("${hr.applicant.url}")
-	private String applicantUrl;
-
-	@Value("${cms.conversation.url}")
-	private String cmsConversationUrl;
-
-	@Value("${cms.message.url}")
-	private String cmsMessageUrl;
-
-	// ============================================
-	// NEW CHAT SERVICE (v2) PROPERTIES
-	// ============================================
-	@Value("${cms.new.chat.conversation.url}")
-	private String cmsNewChatConversationUrl;
-
-	@Value("${cms.new.chat.conversations.url}")
-	private String cmsNewChatConversationsUrl;
-
-	@Value("${cms.new.chat.conversation.details.url}")
-	private String cmsNewChatConversationDetailsUrl;
-
-	@Value("${cms.new.chat.view.url}")
-	private String cmsNewChatViewUrl;
-
-	@Value("${cms.new.chat.message.url}")
-	private String cmsNewChatMessageUrl;
-
-	@Value("${cms.new.chat.multimedia.url}")
-	private String cmsNewChatMultimediaUrl;
-
-	@Value("${cms.new.chat.messages.url}")
-	private String cmsNewChatMessagesUrl;
-
-	@Value("${cms.chat.presence.batch.url}")
-	private String cmsChatPresenceBatchUrl;
-
-	@Value("${event.onboarding.template.url}")
-	private String eventOnboardingTemplateUrl;
-
-	@Value("${event.onboarding.template.params.url}")
-	private String eventOnboardingTemplateParamsUrl;
-
-	@Value("${event.onboarding.trigger.mail.url}")
-	private String triggerEventOnboardingMailUrl;
-
-	@Value("${event.onboarding.event.hits.url}")
-	private String eventOnboardingHitsUrl;
-
-	@Value("${event.onboarding.event.status.breakdown.url}")
-	private String eventStatusBreakdownUrl;
-
-	@Value("${create.applicant.without.document.url}")
-	private String createApplicantWithoutDocumentUrl;
-
-	@Value("${nexus.buddy.client.config.url}")
-	private String nexusBuddyClientConfigUrl;
-
-	@Value("${nexus.buddy.tools.config.url}")
-	private String nexusBuddyToolsConfigUrl;
-
-	@Value("${nexus.buddy.tools.param.config.url}")
-	private String nexusBuddyToolsParamConfigUrl;
-
-	@Value("${nexus.buddy.dashboard.url}")
-	private String nexusBuddyDashboardUrl;
-
-	@Value("${nexus.buddy.client.insights.url}")
-	private String nexusBuddyClientInsightsUrl;
-
-	@Value("${nexus.buddy.chat.url}")
-	private String nexusBuddyChatUrl;
-
-	// Keycloak URLs
-	public String getKeycloakAdminUrl() {
-		return keycloakServerUrl + "/admin/realms/" + keycloakRealm;
-	}
-
-	public String getKeycloakTokenUrl() {
-		return keycloakServerUrl + "/realms/" + keycloakRealm + "/protocol/openid-connect/token";
-	}
-
-	public String getKeycloakJwksUrl() {
-		return keycloakServerUrl + "/realms/" + keycloakRealm + "/protocol/openid-connect/certs";
-	}
-
-	public String getKeycloakUserInfoUrl() {
-		return keycloakServerUrl + "/realms/" + keycloakRealm + "/protocol/openid-connect/userinfo";
-	}
-
-	public String getKeycloakAuthorizationUrl() {
-		return keycloakServerUrl + "/realms/" + keycloakRealm + "/protocol/openid-connect/auth";
-	}
-
-	public String getKeycloakLogoutUrl() {
-		return keycloakServerUrl + "/realms/" + keycloakRealm + "/protocol/openid-connect/logout";
-	}
-
-	// Getters for OAuth2 properties
-	public String getKeycloakOAuth2ClientId() {
-		return keycloakOAuth2ClientId;
-	}
-
-	public String getKeycloakOAuth2ClientSecret() {
-		return keycloakOAuth2ClientSecret;
-	}
-
-	public String getKeycloakOAuth2RedirectUri() {
-		return keycloakOAuth2RedirectUri;
-	}
-
-	public boolean isKeycloakOAuth2Enabled() {
-		return keycloakOAuth2Enabled;
-	}
-
-	public String getNexusBuddyClientInsightsUrl() {
-		return nexusBuddyClientInsightsUrl;
-	}
-
-	public String getNexusBuddyChatUrl() {
-		return nexusBuddyChatUrl;
-	}
-
-	public String getNexusBuddyClientConfigUrl() {
-		return nexusBuddyClientConfigUrl;
-	}
+    public String getKeycloakLogoutUrl() {
+        return keycloakServerUrl + "/realms/" + keycloakRealm + "/protocol/openid-connect/logout";
+    }
 }

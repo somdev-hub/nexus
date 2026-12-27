@@ -3,9 +3,9 @@ package com.nexus.iam.entities;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
 import lombok.ToString;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -19,7 +19,7 @@ import java.util.List;
 @Table(name = "t_teams", schema = "iam")
 @NoArgsConstructor
 @AllArgsConstructor
-@ToString(exclude = { "department", "teamLead", "members", "parentTeam", "subTeams" })
+@ToString(exclude = {"department", "teamLead", "members", "parentTeam", "subTeams"})
 public class Team {
 
     @Id
@@ -40,7 +40,11 @@ public class Team {
     @JsonBackReference(value = "user-led-teams")
     private User teamLead;
 
-    @OneToMany(mappedBy = "team", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @OneToMany(
+            mappedBy = "team",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true,
+            fetch = FetchType.LAZY)
     @JsonManagedReference(value = "team-members")
     private List<TeamMember> members = new ArrayList<>();
 

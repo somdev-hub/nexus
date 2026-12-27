@@ -1,41 +1,29 @@
 package com.nexus.iam.utils;
 
-import com.nexus.iam.dto.LoginRequest;
-import com.nexus.iam.dto.LoginResponse;
-import com.nexus.iam.security.JwtUtil;
-import com.nexus.iam.service.AuthenticationService;
-import com.nexus.iam.service.KeycloakAuthenticationService;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Service;
-import org.springframework.util.ObjectUtils;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nexus.iam.security.AuthenticationUtil;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.util.ObjectUtils;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class CommonUtils {
 
-    private final JwtUtil jwtUtil;
-    private final ObjectProvider<AuthenticationService> authenticationServiceProvider;
-    private final ObjectMapper objectMapper;
-    private final WebConstants webConstants;
-    private final ObjectProvider<KeycloakAuthenticationService> keycloakAuthenticationServices;
+    private final AuthenticationUtil authenticationUtil;
 
     public String jsonValidator(String jsonString) {
         if (ObjectUtils.isEmpty(jsonString)) {
             return "{}";
         }
-        JsonNode jsonNode = null;
+        JsonNode jsonNode;
         ObjectMapper objectMapper = new ObjectMapper();
         try {
             jsonNode = objectMapper.readTree(jsonString);
@@ -50,25 +38,26 @@ public class CommonUtils {
     }
 
     public Map<String, String> buildJsonHeaders(String authToken) {
-        Map<String, String> headers = new ConcurrentHashMap<>();
-        headers.put(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
-        if (!ObjectUtils.isEmpty(authToken)) {
-            headers.put(HttpHeaders.AUTHORIZATION, authToken);
-        } else {
-//            AuthenticationService authenticationService = authenticationServiceProvider.getIfAvailable();
-            KeycloakAuthenticationService authenticationService = keycloakAuthenticationServices.getIfAvailable();
-            if (authenticationService != null) {
-                ResponseEntity<LoginResponse> loginResponse = authenticationService
-                        .login(webConstants.getGenericUserId(),
-                                webConstants.getGenericPassword());
-                if (loginResponse.getStatusCode().is2xxSuccessful() && loginResponse.getBody() != null) {
-                    headers.put(HttpHeaders.AUTHORIZATION, "Bearer " + loginResponse.getBody().getAccessToken());
-                }else{
-                    log.error("Failed to obtain generic user token. Status: {}, Body: {}", loginResponse.getStatusCode(), loginResponse.getBody());
-                }
-            }
-        }
+        return authenticationUtil.buildJsonHeaders(authToken);
+    }
 
-        return headers;
+    public Map<String, String> buildMultipartHeaders(String authToken) {
+        return authenticationUtil.buildMultipartHeaders(authToken);
+    }
+
+    /**
+     * Resolves '#' placeholders in a URL template in order and normalises the result through
+     * UriComponentsBuilder.
+     */
+    public static String buildUrl(String template, Object... pathVariables) {
+        String resolved = template;
+        for (Object value : pathVariables) {
+            int index = resolved.indexOf('#');
+            if (index < 0) {
+                break;
+            }
+            resolved = resolved.substring(0, index) + value + resolved.substring(index + 1);
+        }
+        return UriComponentsBuilder.fromUriString(resolved).build(true).toUriString();
     }
 }

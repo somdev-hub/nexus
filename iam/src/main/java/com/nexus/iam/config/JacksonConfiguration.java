@@ -10,8 +10,8 @@ import org.springframework.context.annotation.Configuration;
 import java.time.LocalDateTime;
 
 /**
- * Jackson configuration for custom serializers
- * Registers custom serializers for LocalDateTime and other types
+ * Jackson configuration for custom serializers Registers custom serializers for LocalDateTime and
+ * other types
  */
 @Configuration
 public class JacksonConfiguration {

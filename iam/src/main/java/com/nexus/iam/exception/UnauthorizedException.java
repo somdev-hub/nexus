@@ -25,5 +25,4 @@ public class UnauthorizedException extends RuntimeException {
         this.message = message;
         this.details = details;
     }
-
 }

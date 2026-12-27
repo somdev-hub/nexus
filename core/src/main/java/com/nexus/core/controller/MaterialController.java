@@ -1,53 +1,85 @@
 package com.nexus.core.controller;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
+import com.nexus.core.annotation.LogActivity;
 import com.nexus.core.exception.InvalidCredentialsException;
 import com.nexus.core.payload.MaterialDto;
-import com.nexus.core.service.MaterialService;
+import com.nexus.core.service.interfaces.MaterialService;
 import com.nexus.core.utils.CommonUtils;
-import com.nexus.core.utils.Logger;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/materials")
+@RequestMapping("/core/materials")
+@RequiredArgsConstructor
 public class MaterialController {
 
-    @Autowired
-    private MaterialService materialService;
-
-    @Autowired
-    private CommonUtils commonUtils;
-
-    @Autowired
-    private Logger logger;
+    private final MaterialService materialService;
+    private final CommonUtils commonUtils;
 
     @PostMapping("/add")
-    public ResponseEntity<?> addMaterial(@RequestBody MaterialDto materialDto, Long org,
-            @RequestHeader("Authorization") String token) {
+    @LogActivity("Create Material")
+    public ResponseEntity<?> addMaterial(@Valid @RequestBody MaterialDto materialDto,
+                                         @RequestHeader("Authorization") String token) {
         if (!commonUtils.validateToken(token)) {
             throw new InvalidCredentialsException();
         }
-        ResponseEntity<?> response = null;
-        try {
-            response = materialService.addMaterial(materialDto, org);
-        } catch (Exception e) {
-            response = ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
-        } finally {
-            logger.log("/materials/add", HttpMethod.POST,
-                    response != null ? response.getStatusCode() : HttpStatus.INTERNAL_SERVER_ERROR, materialDto,
-                    response != null ? response.getBody() : null, org);
+
+        // Get organization ID from request context (set by OrganizationContextFilter)
+        Long orgId = getOrganizationIdFromContext();
+        if (orgId == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Organization context not found");
         }
 
-        return response;
+        // Set organization ID on the material DTO
+        materialDto.setOrg(orgId);
 
+        return materialService.addMaterial(materialDto);
+    }
+
+    @GetMapping("/{id}")
+    @LogActivity("Get Material")
+    public ResponseEntity<?> getMaterial(@PathVariable Long id, @RequestHeader("Authorization") String token) {
+        if (!commonUtils.validateToken(token)) {
+            throw new InvalidCredentialsException();
+        }
+
+        // Get organization ID from request context
+        Long orgId = getOrganizationIdFromContext();
+        if (orgId == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Organization context not found");
+        }
+
+        return materialService.getMaterialByIdAndOrg(id, orgId);
+    }
+
+    @GetMapping("/all")
+    @LogActivity("Get All Materials")
+    public ResponseEntity<?> getAllMaterials(@RequestHeader("Authorization") String token,
+                                             @PageableDefault(size = 20) Pageable pageable) {
+        if (!commonUtils.validateToken(token)) {
+            throw new InvalidCredentialsException();
+        }
+
+        // Get organization ID from request context
+        Long orgId = getOrganizationIdFromContext();
+        if (orgId == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Organization context not found");
+        }
+
+        return materialService.getAllMaterialsByOrgId(orgId, pageable);
+    }
+
+    /**
+     * Extract organization ID from request attributes set by
+     * OrganizationContextFilter.
+     */
+    private Long getOrganizationIdFromContext() {
+        return com.nexus.core.security.OrganizationContextHolder.getCurrentOrganizationId();
     }
 
 }

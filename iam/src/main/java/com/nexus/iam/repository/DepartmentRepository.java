@@ -12,7 +12,7 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 
 @Repository
-public interface DepartmentRepository extends JpaRepository<Department, Long>{
+public interface DepartmentRepository extends JpaRepository<Department, Long> {
     boolean existsByDepartmentNameAndOrganization(String departmentName, Organization organization);
 
     @Query("SELECT d FROM Department d WHERE d.organization.id = :orgId")
@@ -21,6 +21,7 @@ public interface DepartmentRepository extends JpaRepository<Department, Long>{
     @Query("SELECT d FROM Department d WHERE d.organization.id = :orgId")
     Page<Department> findByOrgId(Long orgId, Pageable pageable);
 
-    @Query("SELECT new com.nexus.iam.dto.response.AllDeptResponse(d.departmentId, d.departmentName) FROM Department d WHERE d.organization.id = :orgId")
+    @Query(
+            "SELECT new com.nexus.iam.dto.response.AllDeptResponse(d.departmentId, d.departmentName) FROM Department d WHERE d.organization.id = :orgId")
     List<AllDeptResponse> findAllDeptIdAndName(Long orgId);
 }

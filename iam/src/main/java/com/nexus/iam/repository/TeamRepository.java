@@ -1,15 +1,14 @@
 package com.nexus.iam.repository;
 
-import java.util.List;
-import java.util.Optional;
-
+import com.nexus.iam.entities.Department;
+import com.nexus.iam.entities.Team;
+import com.nexus.iam.entities.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import com.nexus.iam.entities.Department;
-import com.nexus.iam.entities.Team;
-import com.nexus.iam.entities.User;
+import java.util.List;
+import java.util.Optional;
 
 public interface TeamRepository extends JpaRepository<Team, Long> {
 
@@ -30,7 +29,8 @@ public interface TeamRepository extends JpaRepository<Team, Long> {
     @Query("SELECT t FROM Team t WHERE t.department.organization.id = :orgId AND t.isActive = true")
     List<Team> findByOrganizationId(@Param("orgId") Long orgId);
 
-    @Query("SELECT t FROM Team t JOIN t.members tm WHERE tm.user.id = :userId AND tm.isActive = true AND t.isActive = true")
+    @Query(
+            "SELECT t FROM Team t JOIN t.members tm WHERE tm.user.id = :userId AND tm.isActive = true AND t.isActive = true")
     List<Team> findTeamsByUserId(@Param("userId") Long userId);
 
     @Query("SELECT t FROM Team t WHERE t.teamLead.id = :userId AND t.isActive = true")

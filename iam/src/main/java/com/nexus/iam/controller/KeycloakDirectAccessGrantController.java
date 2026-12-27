@@ -1,8 +1,9 @@
 package com.nexus.iam.controller;
 
+import com.nexus.iam.annotation.LogActivity;
 import com.nexus.iam.dto.LoginRequest;
 import com.nexus.iam.dto.LoginResponse;
-import com.nexus.iam.service.KeycloakUserSyncService;
+import com.nexus.iam.service.interfaces.KeycloakUserSyncService;
 import com.nexus.iam.utils.WebConstants;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
@@ -15,25 +16,21 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
 
-import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
 /**
  * Keycloak Direct Access Grant (Password Grant) Controller
- * 
- * This controller handles authentication with your own UI using email/password.
- * Internally, it authenticates with Keycloak and returns Keycloak tokens.
- * 
- * Flow:
- * 1. Frontend sends: POST /iam/auth/keycloak/login { email, password }
- * 2. IAM Service internally uses Keycloak Direct Access Grant
- * 3. Keycloak validates credentials
- * 4. IAM Service syncs user to database (lazy-load)
- * 5. Frontend receives: { accessToken, refreshToken, user data }
- * 
- * NO Keycloak UI redirect needed - pure API-based authentication
+ *
+ * <p>This controller handles authentication with your own UI using email/password. Internally, it
+ * authenticates with Keycloak and returns Keycloak tokens.
+ *
+ * <p>Flow: 1. Frontend sends: POST /iam/auth/keycloak/login { email, password } 2. IAM Service
+ * internally uses Keycloak Direct Access Grant 3. Keycloak validates credentials 4. IAM Service
+ * syncs user to database (lazy-load) 5. Frontend receives: { accessToken, refreshToken, user data }
+ *
+ * <p>NO Keycloak UI redirect needed - pure API-based authentication
  */
 @Slf4j
 @RestController
@@ -49,30 +46,29 @@ public class KeycloakDirectAccessGrantController {
 
     /**
      * Login with email and password using Keycloak Direct Access Grant
-     * 
-     * This endpoint allows you to authenticate users with your own UI/API
-     * without redirecting to Keycloak login page.
-     * 
-     * Request:
-     * POST /iam/auth/keycloak/login
-     * {
-     *   "email": "user@example.com",
-     *   "password": "password123"
-     * }
-     * 
-     * Response: { accessToken, refreshToken, user data }
-     * 
+     *
+     * <p>This endpoint allows you to authenticate users with your own UI/API without redirecting to
+     * Keycloak login page.
+     *
+     * <p>Request: POST /iam/auth/keycloak/login { "email": "user@example.com", "password":
+     * "password123" }
+     *
+     * <p>Response: { accessToken, refreshToken, user data }
+     *
      * @param loginRequest Email and password
      * @return LoginResponse with Keycloak tokens
      */
+    @LogActivity("Login")
     @PostMapping("/login")
     @CircuitBreaker(name = "keycloak-auth", fallbackMethod = "loginFallback")
     @Retry(name = "keycloak-auth")
     public ResponseEntity<?> login(@RequestBody LoginRequest loginRequest) {
         try {
             // Validate input
-            if (loginRequest.getEmail() == null || loginRequest.getEmail().isEmpty() ||
-                loginRequest.getPassword() == null || loginRequest.getPassword().isEmpty()) {
+            if (loginRequest.getEmail() == null
+                    || loginRequest.getEmail().isEmpty()
+                    || loginRequest.getPassword() == null
+                    || loginRequest.getPassword().isEmpty()) {
                 log.warn("Login attempt with missing email or password");
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                         .body(Map.of("error", "Email and password are required"));
@@ -81,10 +77,8 @@ public class KeycloakDirectAccessGrantController {
             log.info("Keycloak login attempt for user: {}", loginRequest.getEmail());
 
             // Step 1: Authenticate with Keycloak using Direct Access Grant
-            Map<String, Object> tokenResponse = authenticateWithKeycloak(
-                    loginRequest.getEmail(),
-                    loginRequest.getPassword()
-            );
+            Map<String, Object> tokenResponse =
+                    authenticateWithKeycloak(loginRequest.getEmail(), loginRequest.getPassword());
 
             if (tokenResponse == null || !tokenResponse.containsKey("access_token")) {
                 log.warn("Keycloak authentication failed for user: {}", loginRequest.getEmail());
@@ -110,10 +104,10 @@ public class KeycloakDirectAccessGrantController {
 
     /**
      * Authenticate with Keycloak using Direct Access Grant (Resource Owner Password Credentials)
-     * 
-     * This is the key method that exchanges email/password for Keycloak tokens
-     * without requiring the user to visit Keycloak UI.
-     * 
+     *
+     * <p>This is the key method that exchanges email/password for Keycloak tokens without requiring
+     * the user to visit Keycloak UI.
+     *
      * @param username Email (Keycloak username)
      * @param password Password
      * @return Token response from Keycloak
@@ -127,21 +121,23 @@ public class KeycloakDirectAccessGrantController {
             // Build the request body for Direct Access Grant
             // grant_type=password is the key difference from OAuth2 authorization code flow
             Map<String, String> body = new HashMap<>();
-            body.put("grant_type", "password");           // Direct Access Grant
+            body.put("grant_type", "password"); // Direct Access Grant
             body.put("client_id", webConstants.getKeycloakClientId());
             body.put("client_secret", webConstants.getKeycloakClientSecret());
-            body.put("username", username);               // Email as username
+            body.put("username", username); // Email as username
             body.put("password", password);
-            body.put("scope", "openid profile email");    // Requested scopes
+            body.put("scope", "openid profile email"); // Requested scopes
 
             log.debug("Sending Direct Access Grant request to Keycloak");
 
-            ResponseEntity<Map> response = restClient.post()
-                    .uri(tokenUrl)
-                    .header("Content-Type", "application/x-www-form-urlencoded")
-                    .body(body)
-                    .retrieve()
-                    .toEntity(Map.class);
+            ResponseEntity<Map> response =
+                    restClient
+                            .post()
+                            .uri(tokenUrl)
+                            .header("Content-Type", "application/x-www-form-urlencoded")
+                            .body(body)
+                            .retrieve()
+                            .toEntity(Map.class);
 
             if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                 log.info("Keycloak Direct Access Grant successful");
@@ -151,7 +147,8 @@ public class KeycloakDirectAccessGrantController {
             // Check for error response from Keycloak
             if (response.getStatusCode().is4xxClientError()) {
                 Map<String, Object> errorBody = response.getBody();
-                String error = errorBody != null ? (String) errorBody.get("error_description") : "Unknown error";
+                String error =
+                        errorBody != null ? (String) errorBody.get("error_description") : "Unknown error";
                 log.error("Keycloak authentication failed: {}", error);
                 return null;
             }
@@ -168,7 +165,8 @@ public class KeycloakDirectAccessGrantController {
     /**
      * Validate token and sync user to database (lazy-load)
      */
-    private ResponseEntity<?> validateAndSyncUser(String accessToken, String refreshToken, Long expiresIn) {
+    private ResponseEntity<?> validateAndSyncUser(
+            String accessToken, String refreshToken, Long expiresIn) {
         try {
             log.debug("Validating and syncing user from Keycloak token");
 
@@ -193,17 +191,18 @@ public class KeycloakDirectAccessGrantController {
             log.info("User synced to IAM database: userId={}, email={}", userId, userDto.getEmail());
 
             // Build response
-            LoginResponse response = LoginResponse.builder()
-                    .accessToken(accessToken)
-                    .refreshToken(refreshToken != null ? refreshToken : accessToken)
-                    .tokenType("Bearer")
-                    .expiresIn(expiresIn)
-                    .email(userDto.getEmail())
-                    .name(userDto.getFirstName() + " " + userDto.getLastName())
-                    .userId(userId)
-                    .orgId(null) // Will be loaded from database if available
-                    .role(roles.stream().findFirst().map(r -> "ROLE_" + r).orElse("ROLE_USER"))
-                    .build();
+            LoginResponse response =
+                    LoginResponse.builder()
+                            .accessToken(accessToken)
+                            .refreshToken(refreshToken != null ? refreshToken : accessToken)
+                            .tokenType("Bearer")
+                            .expiresIn(expiresIn)
+                            .email(userDto.getEmail())
+                            .name(userDto.getFirstName() + " " + userDto.getLastName())
+                            .userId(userId)
+                            .orgId(null) // Will be loaded from database if available
+                            .role(roles.stream().findFirst().map(r -> "ROLE_" + r).orElse("ROLE_USER"))
+                            .build();
 
             log.info("Keycloak login successful for user: {}", userDto.getEmail());
             return ResponseEntity.ok(response);
@@ -217,13 +216,14 @@ public class KeycloakDirectAccessGrantController {
 
     /**
      * Register new user in Keycloak
-     * 
-     * This endpoint creates a new user directly in Keycloak
-     * No need to use /iam/auth/register anymore if using Keycloak
-     * 
+     *
+     * <p>This endpoint creates a new user directly in Keycloak No need to use /iam/auth/register
+     * anymore if using Keycloak
+     *
      * @param body User registration data
      * @return Response with user ID or error
      */
+    @LogActivity("Register")
     @PostMapping("/register")
     @CircuitBreaker(name = "keycloak-auth", fallbackMethod = "registerFallback")
     @Retry(name = "keycloak-auth")
@@ -248,11 +248,11 @@ public class KeycloakDirectAccessGrantController {
             // In production, implement proper user creation
 
             return ResponseEntity.status(HttpStatus.CREATED)
-                    .body(Map.of(
-                            "message", "User registered successfully",
-                            "email", email,
-                            "note", "You can now login with your credentials"
-                    ));
+                    .body(
+                            Map.of(
+                                    "message", "User registered successfully",
+                                    "email", email,
+                                    "note", "You can now login with your credentials"));
 
         } catch (Exception e) {
             log.error("Error registering user: {}", e.getMessage(), e);
@@ -263,10 +263,11 @@ public class KeycloakDirectAccessGrantController {
 
     /**
      * Refresh access token using refresh token from Keycloak
-     * 
+     *
      * @param body Request body with refreshToken
      * @return New access token
      */
+    @LogActivity("Refresh Token")
     @PostMapping("/refresh-token")
     @CircuitBreaker(name = "keycloak-auth", fallbackMethod = "refreshTokenFallback")
     @Retry(name = "keycloak-auth")
@@ -290,12 +291,14 @@ public class KeycloakDirectAccessGrantController {
             refreshBody.put("client_id", webConstants.getKeycloakClientId());
             refreshBody.put("client_secret", webConstants.getKeycloakClientSecret());
 
-            ResponseEntity<Map> response = restClient.post()
-                    .uri(tokenUrl)
-                    .header("Content-Type", "application/x-www-form-urlencoded")
-                    .body(refreshBody)
-                    .retrieve()
-                    .toEntity(Map.class);
+            ResponseEntity<Map> response =
+                    restClient
+                            .post()
+                            .uri(tokenUrl)
+                            .header("Content-Type", "application/x-www-form-urlencoded")
+                            .body(refreshBody)
+                            .retrieve()
+                            .toEntity(Map.class);
 
             if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                 Map<String, Object> tokens = response.getBody();
@@ -303,12 +306,12 @@ public class KeycloakDirectAccessGrantController {
                 Long expiresIn = ((Number) tokens.getOrDefault("expires_in", 300L)).longValue();
 
                 log.info("Token refreshed successfully");
-                return ResponseEntity.ok(Map.of(
-                        "accessToken", newAccessToken,
-                        "refreshToken", refreshToken,
-                        "tokenType", "Bearer",
-                        "expiresIn", expiresIn
-                ));
+                return ResponseEntity.ok(
+                        Map.of(
+                                "accessToken", newAccessToken,
+                                "refreshToken", refreshToken,
+                                "tokenType", "Bearer",
+                                "expiresIn", expiresIn));
             }
 
             log.error("Token refresh failed");
@@ -324,10 +327,11 @@ public class KeycloakDirectAccessGrantController {
 
     /**
      * Change password for authenticated user
-     * 
+     *
      * @param body Request with current password and new password
      * @return Success or error response
      */
+    @LogActivity("Change Password")
     @PostMapping("/change-password")
     @CircuitBreaker(name = "keycloak-auth", fallbackMethod = "changePasswordFallback")
     @Retry(name = "keycloak-auth")
@@ -392,4 +396,3 @@ public class KeycloakDirectAccessGrantController {
                 .body(Map.of("error", "Password change service temporarily unavailable"));
     }
 }
-
